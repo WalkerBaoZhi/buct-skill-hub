@@ -31,5 +31,16 @@
       "by": "markyangkp",
       "note": "项目所有者要求支持通用 .agents/skills 安装目标并为国内常用 Agent 提供专用目标；按维护者自审记录本次 find-buct-skill@1.2.0 变更，无独立 GitHub PR 审核。"
     }
+  },
+  {
+    "name": "buct-skill-pr",
+    "version": "1.0.0",
+    "contentDigest": "sha256:d7578e02f4c4c9de32edcac25acbc062da754ec0161b95b05e57fdcf8563919d",
+    "reviewedAt": "2026-12-19T19:31:54Z",
+    "approval": {
+      "kind": "maintainer-self-review",
+      "by": "markyangkp",
+      "note": "项目所有者要求将投稿指南 buct-skill-pr 作为正式目录 Skill 发布，供用户发现、安装并用来分享自己的 Skill；按维护者自审记录 buct-skill-pr@1.0.0 初始发布，无独立 GitHub PR 审核。"
+    }
   }
 ]

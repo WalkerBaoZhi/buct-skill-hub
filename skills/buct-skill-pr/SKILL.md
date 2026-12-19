@@ -1,6 +1,16 @@
 ---
 name: buct-skill-pr
-description: Prepare one new or updated skill for the BUCT Skill Hub catalog, preview exactly what will be made public, and open a GitHub pull request from the submitter's fork only after explicit approval.
+description: 帮你把新 Skill 或更新整理成投稿预览，只向投稿者的公开 fork 推送，并在用户明确确认后创建 GitHub PR；不自动合并或发布。
+license: CC-BY-4.0
+metadata:
+  title: 投稿并分享 BUCT Skill
+  category: intro
+  permissions: github-pr
+  maintainer: BUCT Skill Hub
+  version: "1.0.0"
+  provenance: BUCT Skill Hub 社区原创的投稿流程指南，非北京化工大学官方工具。
+  aliases: 投稿Skill、分享Skill、发布Skill、提交Skill、提PR、buct-skill-pr
+  example: 我做好了一个整理实验报告的 Skill，帮我检查格式并投稿到 BUCT Skill Hub。
 ---
 
 # BUCT Skill Hub 投稿

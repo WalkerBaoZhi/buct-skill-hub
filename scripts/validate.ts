@@ -95,7 +95,7 @@ export function parseSkill(directory: string) {
   const category = clean(metadata.get('category'), 'category', 24) as Category;
   check(Object.hasOwn(categories, category), `${name}: unknown category`);
   const permissions = clean(metadata.get('permissions'), 'permissions', 32);
-  check(permissions === 'read-only', `${name}: only read-only intent is accepted`);
+  check(['read-only', 'github-pr'].includes(permissions), `${name}: unsupported permissions disclosure`);
   const version = clean(metadata.get('version'), 'version', 32);
   check(semver.test(version), `${name}: version must be stable semver (X.Y.Z)`);
   const title = metadata.has('title') ? clean(metadata.get('title'), 'title', 80) : name;

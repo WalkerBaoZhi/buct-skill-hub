@@ -1,10 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import { GlassSurface } from '../components/GlassSurface';
-import { contributorUrl } from '../lib/catalog';
+import { contributorUrl, sitePath } from '../lib/catalog';
 ---
 <Base title="投稿一个 Skill" active="contribute">
   <GlassSurface client:load className="reading-panel info-page">
-    <article class="prose"><p class="eyebrow">CONTRIBUTE</p><h1>投稿一个 Skill</h1><p class="lead">有成品直接开 PR，只有想法再提 Issue。</p><ol><li>把准备好的 Skill 目录交给 <code>buct-skill-pr</code>。</li><li>看清文件、差异与目标仓库；推送到公开 fork 时文件就可能公开。</li><li>确认后由 Agent 开 PR。维护者审核、合并，再独立安排发布。</li></ol>{contributorUrl ? <p><a href={contributorUrl} rel="noopener noreferrer">查看固定版本的投稿 Skill</a>。本站没有上传表单。</p> : <p>本站没有上传表单。正式投稿工具版本配置前，不提供投稿安装或提交链接。</p>}</article>
+    <article class="prose"><p class="eyebrow">CONTRIBUTE</p><h1>投稿一个 Skill</h1><p class="lead">有成品直接开 PR，只有想法再提 Issue。</p><ol><li>在 <a href={sitePath('/skills/buct-skill-pr/')}>投稿 Skill 详情页</a>查看并安装 <code>buct-skill-pr</code>。</li><li>把准备好的 Skill 目录交给 Agent，说明要分享或投稿。</li><li>看清文件、差异与目标仓库；推送到公开 fork 时文件就可能公开。</li><li>确认后由 Agent 开 PR。维护者审核、合并，再独立安排发布。</li></ol><p><a href={sitePath('/skills/buct-skill-pr/')}>查看投稿 Skill 详情与安装</a>{contributorUrl ? <>，或查看<a href={contributorUrl} rel="noopener noreferrer">固定版本源码</a></> : '；正式投稿工具版本配置前，暂不提供固定版本链接'}。本站没有上传表单。</p></article>
   </GlassSurface>
 </Base>

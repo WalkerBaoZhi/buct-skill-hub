@@ -28,7 +28,7 @@ frame.onload = async () => {
   try {
     await waitFor(() => query('astro-island') && !query('astro-island').hasAttribute('ssr'));
     if (stage === 0) {
-      assert(cards().length === 1 && cards()[0] === '查找并使用 BUCT Skill' && columns() === 2 && Boolean(query('.search-glass[data-glass-host]')), 'desktop layout and genuine glass search');
+      assert(cards().length === 2 && cards().includes('投稿并分享 BUCT Skill') && cards().includes('查找并使用 BUCT Skill') && columns() === 2 && Boolean(query('.search-glass[data-glass-host]')), 'desktop layout and genuine glass search');
       assert(Boolean(query('.site-header[data-glass-host]') && query('.hero[data-glass-host]') && query('.site-footer[data-glass-host]')), 'home and shared navigation/footer use real glass surfaces');
       assert(Boolean(query('.category-tabs[role=radiogroup]')), 'GlassTabs exposes a radio group');
       const flatBackground = (node) => win.getComputedStyle(node).backgroundImage === 'none';
@@ -44,6 +44,10 @@ frame.onload = async () => {
       input.dispatchEvent(new win.Event('input', {bubbles: true}));
       await waitFor(() => query('.search-glass input').value === '第一次接触' && cards().length === 1);
       assert(cards()[0] === '查找并使用 BUCT Skill', 'README content is searchable');
+      Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set.call(input, '投稿');
+      input.dispatchEvent(new win.Event('input', {bubbles: true}));
+      await waitFor(() => query('.search-glass input').value === '投稿' && cards().length === 1);
+      assert(cards()[0] === '投稿并分享 BUCT Skill', 'contributor skill is searchable');
       query('.suggestions button').click();
       await waitFor(() => query('.search-glass input').value === '找技能' && cards().length === 1);
       assert(cards()[0] === '查找并使用 BUCT Skill', 'Chinese alias search');
@@ -51,7 +55,7 @@ frame.onload = async () => {
       await waitFor(() => Boolean(query('.empty-card')));
       assert(cards().length === 0, 'search combined with category');
       query('.empty-card button').click();
-      await waitFor(() => cards().length === 1);
+      await waitFor(() => cards().length === 2);
       const themeToggle = query('#theme-toggle');
       assert(Boolean(themeToggle) && Boolean(themeToggle.getAttribute('aria-label')), 'theme toggle is available');
       if (doc.documentElement.dataset.theme === 'dark') {

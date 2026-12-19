@@ -27,8 +27,8 @@ test('preview index and package type use exact digest and deterministic bytes', 
   const second = buildRegistry({ input: source, mode: 'preview' });
   assert.deepEqual(first, second);
   assert.equal(first.index.$schema, schema);
-  assert.equal(first.index.skills.length, 1);
-  assert.deepEqual(first.index.skills.map(({ type }) => type), ['skill-md']);
+  assert.equal(first.index.skills.length, 2);
+  assert.ok(first.index.skills.every(({ type }) => type === 'skill-md'));
   for (const entry of first.index.skills) {
     const bytes = first.publicFiles.get(entry.url)!;
     assert.equal(digest(bytes), entry.digest);
@@ -63,12 +63,13 @@ test('a multi-file skill packages as a deterministic archive', (t) => {
 
 test('README is searchable but never part of the install package', () => {
   const first = buildRegistry({ input: source, mode: 'preview' });
-  const [skill] = first.manifest.skills;
+  const skill = first.manifest.skills.find(({ name: skillName }) => skillName === name)!;
   assert.match(skill.readme?.source ?? '', /第一次接触/u);
   const search = JSON.parse(first.publicFiles.get('/.well-known/agent-skills/search-index.json')!.toString('utf8'));
   assert.equal(search.version, 1);
-  assert.equal(search.skills.length, 1);
-  assert.match(search.skills[0].readme, /第一次接触/u);
+  assert.equal(search.skills.length, 2);
+  assert.match(search.skills.find(({ name: skillName }) => skillName === name)!.readme, /第一次接触/u);
+  assert.match(search.skills.find(({ name: skillName }) => skillName === 'buct-skill-pr')!.readme, /投稿并分享/u);
   assert.equal(skill.discovery.type, 'skill-md');
   assert.deepEqual(skill.references, []);
   assert.deepEqual(first.publicFiles.get(skill.downloadZip.url), zip([{ path: 'SKILL.md', bytes: readFileSync(join(source, name, 'SKILL.md')) }]));

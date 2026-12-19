@@ -24,7 +24,7 @@ BUCT Skill Hub 是北化学生自发维护的非官方社区项目。首版做�
 
 ## 2. 投稿：`buct-skill-pr` 是主入口
 
-项目维护者在 `contributor-tools/buct-skill-pr/SKILL.md` 编写投稿 Skill，由官网「安装与投稿」页链接到可核验的项目仓库及固定版本。首版只有说明与操作规程，不需要 Bot、上传服务或自建认证。它会在用户同意后写入 GitHub，**不进 `skills/`，也不进公共发现索引**；发现入口 `find-buct-skill` 不替用户投稿或安装。
+项目维护者把投稿 Skill `buct-skill-pr` 作为正式目录 Skill 发布在 `skills/buct-skill-pr/`，用户可以像其他 Skill 一样发现、阅读和安装；官网「投稿」页同时链接它的详情页与可核验的固定版本源码。首版只有说明与操作规程，不需要 Bot、上传服务或自建认证。它会在用户确认后写入 GitHub，并以 `github-pr` 披露权限边界；发现入口 `find-buct-skill` 不替用户投稿或安装。
 
 ### Agent 执行契约
 
@@ -42,7 +42,6 @@ PLAN.md                           # 实施方案
 SPEC.md                           # 字段、构建与部署契约（落地时编写）
 skills/<name>/SKILL.md            # 公共 Skill 唯一源目录
 skills/<name>/references/         # 可选，仅 UTF-8 文本
-contributor-tools/buct-skill-pr/SKILL.md
 release/revocations.json          # 撤销清单，经维护者审核
 scripts/                          # 可信校验、打包和发布工具，不属于 Skill
 web/                              # Astro 静态站
@@ -53,7 +52,7 @@ docs/                             # 投稿、隐私、安全和运维
 
 - 普通 Skill 只接受 `SKILL.md` 和 `references/` 文本，总大小上限 2 MiB。拒绝可执行脚本、二进制、隐藏文件、符号链接、越界路径，以及要求 Agent 读凭据、外传数据或执行外部写操作的指令。文档里的普通来源链接不等于授权 Agent 访问或执行。
 - `name` 必须与目录名一致，遵循 Agent Skills 的名称约束；必填 `description`、`license`、`metadata.category`、`metadata.permissions`、`metadata.maintainer`、`metadata.version`、`metadata.provenance`。`metadata` 的值一律为字符串，例如 `permissions: "read-only"`、`version: "1.0.0"`，权限标签只是披露，不是沙箱。校内制度和学位要求注明公开来源、版本日期及适用范围；未经授权不复制校内模板或资料。
-- 已发布的 `name + semver` 不可复用于不同内容；内容变化必须升版本并说明改动。每个正式 Skill 有维护人、内容复查周期和最后实测记录。首版一个：`find-buct-skill`，说明如何到 `skill.buct.dev` 发现、下载并使用 Skill；投稿工具不计入种子数。
+- 已发布的 `name + semver` 不可复用于不同内容；内容变化必须升版本并说明改动。每个正式 Skill 有维护人、内容复查周期和最后实测记录。首版两个：`find-buct-skill` 说明如何到 `skill.buct.dev` 发现、下载并使用 Skill，`buct-skill-pr` 说明用户如何整理并投稿分享自己的 Skill。
 - 保护 `main`：禁止直接推送和强推、启用必需检查、CODEOWNERS 审核、改动使旧批准失效、限制绕过。普通 Skill PR 至少一位非作者维护者审核；工作流、校验器、依赖、撤销清单和部署配置由指定维护者单独审核。用普通投稿账号实测不能跳过审核或自行合并。
 - Fork PR 检查和部署分离。普通投稿用可信工作流、base 分支固定的校验器与依赖，把 PR 文件当不可信数据；不安装 PR 声明的依赖、不执行投稿脚本、不给部署凭据。校验结构、许可、版本、文件边界和可疑指令；关键词扫描只做初筛。人工还要看来源、许可、隐私、外链和实际指令行为。生产发布在受保护的分支及环境中独立复验，生产凭据不进 PR 作业。
 
