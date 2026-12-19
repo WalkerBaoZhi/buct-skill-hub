@@ -43,7 +43,7 @@ export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview
         <GlassSurface tone="card" className="skill-card">
           <div className="card-top"><span className={`skill-icon ${skill.category}`}><Icon name={icons[skill.category]} /></span><span className="pill">{labels[skill.category]}</span></div>
           <h3><a className="card-link" href={`${base}/skills/${skill.name}/`}>{skill.title}</a></h3><p>{skill.description}</p>
-          <div className="card-footer"><span><i aria-hidden="true" /> {preview ? '预览内容' : skill.review ? '社区已审核' : '未审核'} · v{skill.version}</span><span className="card-arrow" aria-hidden="true"><Icon name="arrow" /></span></div>
+          <div className="card-footer"><span><i aria-hidden="true" /> {preview ? '预览内容' : skill.review ? (skill.review.approval ? '维护者自审' : '社区已审核') : '未审核'} · v{skill.version}</span><span className="card-arrow" aria-hidden="true"><Icon name="arrow" /></span></div>
         </GlassSurface>
       </article>)}</div> : <GlassSurface className="empty-card"><h3>没有找到匹配的 Skill</h3><p>换个关键词，或者浏览全部分类。</p><GlassButton className="plain-glass-button" size="md" onClick={reset}>查看全部技能</GlassButton></GlassSurface>}
     </section>

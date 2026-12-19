@@ -8,12 +8,27 @@ import { zip } from './zip.ts';
 import { readPrevious, type RetainedAsset } from './retained.ts';
 
 export const schema = 'https://schemas.agentskills.io/discovery/0.2.0/schema.json';
-export type Review = { name: string; version: string; contentDigest: string; pullRequest: string; reviewedAt: string };
+export type ReviewApproval = { kind: 'maintainer-self-review'; by: string; note: string };
+export type Review = { name: string; version: string; contentDigest: string; reviewedAt: string; pullRequest?: string; approval?: ReviewApproval };
 export type Revocation = { name: string; version: string; reason: string };
 type Mode = 'preview' | 'release';
 const hashPattern = /^sha256:[0-9a-f]{64}$/u;
+const pullRequestPattern = /^https:\/\/github\.com\/[a-z0-9_.-]+\/[a-z0-9_.-]+\/pull\/[1-9]\d*$/iu;
+const textValue = (value: unknown, max: number) => typeof value === 'string' && value === value.trim() && value.length > 0 && value.length <= max;
 const key = ({ name, version }: { name: string; version: string }) => `${name}@${version}`;
 const artifactUrl = (name: string, hash: string, file: string) => `/artifacts/${name}/${hash.replace(':', '-')}/${file}`;
+
+export function validReviewApproval(value: unknown): value is ReviewApproval {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return row.kind === 'maintainer-self-review' && textValue(row.by, 100) && textValue(row.note, 500) && Object.keys(row).every((field) => ['kind', 'by', 'note'].includes(field));
+}
+export const validReview = (row: Review) => {
+  const value = row as unknown as Record<string, unknown>;
+  const pull = value.pullRequest, approval = value.approval;
+  return hashPattern.test(value.contentDigest as string) && typeof value.reviewedAt === 'string' && /^\d{4}-\d\d-\d\d(?:T\d\d:\d\d:\d\dZ)?$/u.test(value.reviewedAt) && Number.isFinite(Date.parse(value.reviewedAt))
+    && ((pull === undefined && validReviewApproval(approval)) || (approval === undefined && typeof pull === 'string' && pullRequestPattern.test(pull)));
+};
 
 function parseRecords<T extends {name: string; version: string}>(file: string, isRecord: (data: T) => boolean): T[] {
   const rows: unknown = JSON.parse(readFileSync(file, 'utf8'));
@@ -21,7 +36,7 @@ function parseRecords<T extends {name: string; version: string}>(file: string, i
   check(new Set(rows.map(key)).size === rows.length, `Duplicate skill version in ${file}`);
   return rows;
 }
-export const readReviews = (path: string) => parseRecords<Review>(path, (row) => hashPattern.test(row.contentDigest) && typeof row.reviewedAt === 'string' && /^\d{4}-\d\d-\d\d(?:T\d\d:\d\d:\d\dZ)?$/u.test(row.reviewedAt) && Number.isFinite(Date.parse(row.reviewedAt)) && /^https:\/\/github\.com\/[a-z0-9_.-]+\/[a-z0-9_.-]+\/pull\/[1-9]\d*$/iu.test(row.pullRequest));
+export const readReviews = (path: string) => parseRecords<Review>(path, validReview);
 export const readRevocations = (path: string) => parseRecords<Revocation>(path, (row) => typeof row.reason === 'string' && row.reason.trim().length > 0);
 
 export function buildRegistry({ input, mode, reviews = [], revocations = [], commit = null, previous = [] }: { input: string; mode: Mode; reviews?: Review[]; revocations?: Revocation[]; commit?: string | null; previous?: RetainedAsset[] }) {

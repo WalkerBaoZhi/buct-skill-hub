@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, sy
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test, type TestContext } from 'node:test';
-import { buildRegistry, schema } from '../scripts/build-registry.ts';
+import { buildRegistry, readReviews, schema } from '../scripts/build-registry.ts';
 import { renderMarkdown } from '../scripts/markdown.ts';
 import { digest, parseSkill } from '../scripts/validate.ts';
 
@@ -97,4 +97,24 @@ test('Markdown produces readable markup without raw HTML, remote media, or disgu
   assert.match(html, /href="https:\/\/example\.com\//u);
   assert.match(html, /href="#reference-checklist.md"/u);
   assert.doesNotMatch(html, /<img|<span|href="\/arbitrary/u);
+});
+
+test('review records accept either a GitHub PR or an explicit maintainer self-review', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'buct-review-test-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = join(directory, 'reviews.json');
+  const base = { name, version: '1.0.0', contentDigest: `sha256:${'a'.repeat(64)}`, reviewedAt: '2026-12-20' };
+  writeFileSync(file, JSON.stringify([{ ...base, pullRequest: 'https://github.com/example/testing/pull/1' }]));
+  assert.equal(readReviews(file).length, 1);
+  writeFileSync(file, JSON.stringify([{ ...base, approval: { kind: 'maintainer-self-review', by: 'maintainer', note: 'owner approved initial launch' } }]));
+  assert.equal(readReviews(file).length, 1);
+  for (const invalid of [
+    base,
+    { ...base, approval: { kind: 'maintainer-self-review', by: 'maintainer' } },
+    { ...base, pullRequest: 'https://github.com/example/testing/pull/1', approval: { kind: 'maintainer-self-review', by: 'maintainer', note: 'both' } },
+    { ...base, pullRequest: 'https://example.com/pull/1' },
+  ]) {
+    writeFileSync(file, JSON.stringify([invalid]));
+    assert.throws(() => readReviews(file), /Invalid/u);
+  }
 });

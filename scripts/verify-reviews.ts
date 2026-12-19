@@ -32,7 +32,13 @@ const sha = /^[0-9a-f]{40}$/u;
 for (const { skill, review } of eligible) {
   const key = `${skill.name}@${skill.version}`;
   check(skill.contentDigest === review.contentDigest, `${key}: recorded content differs`);
-  const [owner, name, , id] = new URL(review.pullRequest).pathname.slice(1).split('/');
+  if (review.approval) {
+    console.log(`${key}: maintainer self-review recorded (not independently verified by GitHub)`);
+    continue;
+  }
+  const pull = review.pullRequest;
+  check(typeof pull === 'string', `${key}: missing GitHub pull request review`);
+  const [owner, name, , id] = new URL(pull).pathname.slice(1).split('/');
   check(`${owner}/${name}`.toLowerCase() === repo.toLowerCase(), `${key}: review must be from the upstream repository`);
   const { body: pr } = await request(`pulls/${id}`);
   check(pr.merged && pr.base?.ref === 'main' && sha.test(pr.head?.sha) && sha.test(pr.merge_commit_sha), `${key}: no verified merged PR into main`);

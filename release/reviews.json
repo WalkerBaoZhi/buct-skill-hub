@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "name": "find-buct-skill",
+    "version": "1.0.0",
+    "contentDigest": "sha256:f14d0b7f0cf3e8d8d81ca2e66ce7c09f38e7c4c7a239fdd43405ec9139ceadbf",
+    "reviewedAt": "2026-12-19T17:53:26Z",
+    "approval": {
+      "kind": "maintainer-self-review",
+      "by": "markyangkp",
+      "note": "项目所有者明确授权以维护者自审方式放行初始正式上线的 find-buct-skill@1.0.0；无独立 GitHub PR 审核，后续 Skill 仍需独立审核。"
+    }
+  }
+]

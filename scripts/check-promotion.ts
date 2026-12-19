@@ -1,7 +1,7 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readRevocations, schema, type Revocation } from './build-registry.ts';
+import { readRevocations, schema, validReview, type Review, type Revocation } from './build-registry.ts';
 import { check, digest } from './validate.ts';
 
 const namePattern = /^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -11,7 +11,7 @@ const indexFile = '/.well-known/agent-skills/index.json';
 const manifestFile = '/release-manifest.json';
 type Version = { name: string; version: string };
 type Asset = { url: string; digest: string };
-type Skill = Version & { review: { name: string; version: string; contentDigest: string; pullRequest: string; reviewedAt: string }; contentDigest: string; discovery: Asset & { type: 'skill-md' | 'archive' }; downloadZip: Asset };
+type Skill = Version & { review: Review; contentDigest: string; discovery: Asset & { type: 'skill-md' | 'archive' }; downloadZip: Asset };
 type Manifest = { version: 1; mode: 'release'; commit: string; withdrawnReviewed: number; skills: Skill[]; retained: (Version & Asset)[] };
 const versionKey = ({ name, version }: Version) => `${name}@${version}`;
 const isRecord = (data: unknown): data is Record<string, unknown> => Boolean(data) && typeof data === 'object' && !Array.isArray(data);
@@ -37,7 +37,7 @@ export function parseReleaseManifest(bytes: Buffer): Manifest {
     names.add(row.name);
     check(typeof row.contentDigest === 'string' && hashPattern.test(row.contentDigest), `${row.name}: invalid reviewed digest`);
     const review = row.review;
-    check(isRecord(review) && review.name === row.name && review.version === row.version && review.contentDigest === row.contentDigest && typeof review.pullRequest === 'string' && /^https:\/\/github\.com\/[a-z0-9_.-]+\/[a-z0-9_.-]+\/pull\/[1-9]\d*$/iu.test(review.pullRequest) && typeof review.reviewedAt === 'string' && Number.isFinite(Date.parse(review.reviewedAt)), `${row.name}: missing review bound to active version`);
+    check(isRecord(review) && review.name === row.name && review.version === row.version && review.contentDigest === row.contentDigest && validReview(review as Review), `${row.name}: missing review bound to active version`);
     const discovery = row.discovery;
     check(isRecord(discovery) && (discovery.type === 'skill-md' || discovery.type === 'archive'), `${row.name}: invalid discovery type`);
     artifact(row.name, discovery, discovery.type);

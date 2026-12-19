@@ -49,6 +49,12 @@ test('promotion refuses revoked versions and files missing from the release inve
   assert.throws(() => auditBundle(active.root, []), /Unlisted detail file/u);
 });
 
+test('promotion accepts an explicit maintainer self-review binding', () => {
+  const approval = { name: skill.name, version: skill.version, contentDigest: skill.contentDigest, reviewedAt: '2026-12-20T00:00:00Z', approval: { kind: 'maintainer-self-review' as const, by: 'maintainer', note: 'owner approved initial launch' } };
+  const { manifest } = buildRegistry({ input: source, mode: 'release', commit: current, reviews: [approval] });
+  assert.equal(parseReleaseManifest(Buffer.from(JSON.stringify(manifest))).skills[0].review.approval?.kind, 'maintainer-self-review');
+});
+
 test('promotion detects stale hosted bytes and revoked URLs returning successful content', async (t) => {
   const root = scratch(t);
   const active = fixture(t, root);
