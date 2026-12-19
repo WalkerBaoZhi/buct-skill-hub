@@ -8,7 +8,7 @@
 
 ## 公网上线门槛
 
-1. 确定 GitHub Org 与公开上游，配置至少两位 owner、独立 CODEOWNERS（见同目录示例）、main 必需审核、旧批准失效、要求分支及时同步及限制绕过。可信状态为 `buct/trusted-audit`（预期来源为 GitHub Actions）：用无上游写权限的测试账号实测 fork、开 PR、失败重试与真实合并门禁。当前仓库尚未连接真实上游。
+1. 确定 GitHub Org 与公开上游，配置至少两位 owner、独立 CODEOWNERS（见同目录示例）、main 必需审核、旧批准失效、要求分支及时同步及限制绕过。可信状态为 `buct/trusted-audit`（预期来源为 GitHub Actions）：用无上游写权限的测试账号实测 fork、开 PR、失败重试与真实合并门禁。当前上游仓库已设为 `buct-commons/buct-skill-hub`；仍需完成上述治理配置与真实投稿实测后才能发布。
 2. 为 3 个种子指定维护人，独立核对来源与许可，更新 `release/reviews.json`；`reviewedAt` 必须为被采用的 GitHub 审核记录的 `submitted_at`。`release/project.json` 只填经核验的 HTTPS 站点根 origin 及投稿工具源 commit。
 3. 用同一份受控候选在两个校园网络和不同时段验证：无代理机器访问站点，npm 下载固定 CLI，发现索引，包下载，目标 Agent 实装。给所有子过程记结果；主站或完整备份的根路径没通过，不能声称通过。Vercel 和 Pages 不预定主备，默认 Pages 子路径仅作网页/手动下载候选。
 4. 由维护者在受保护 main 手动触发 release-candidate，取同一候选归档上线；不允许 PR 预览或直接从源码分支自动部署。托管后跑 `node scripts/check-http.ts <https-origin>`；实际测 CORS、缓存、正确类型、HEAD、404、镜像和交接。Vercel 配置仅供审批后的候选托管使用，未用于发布。
