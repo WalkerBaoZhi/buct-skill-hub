@@ -3,10 +3,11 @@
 ## 当前上线状态（2026-12-20）
 
 - 站点：`https://skill.buct.dev`（Vercel 项目 `buct-skill-hub`）
-- 发布产物对应提交：`f2fb74edc045b19e20a5754a153043fce552b7fb`
+- 发布产物对应提交：`bc8cedb0e4f8cf417ec74e7017dcaa09dd1656c0`
 - 唯一正式 Skill：`find-buct-skill@1.2.0`
 - 审核方式：项目所有者明确授权，记录为维护者自审（`approval.kind = "maintainer-self-review"`），不是独立 GitHub PR 审核；后续 Skill 变更仍需独立审核。
 - 已核对：`npm run validate`、`npm test`（21 项）、`npm run build:release`、`node scripts/check-dist.ts --release`、`node scripts/check-promotion.ts --origin https://skill.buct.dev`、生产 HTTP 类型/CORS/缓存/404 检查，以及 `skills@1.11.0` 从生产索引安装并核对摘要；`universal`、`claude-code`、`qoder-cn` 的安装路径实测通过，安装目录只包含 `SKILL.md`，不含 `README.md`。
+- 已上线浅色/深色主题切换：首次绘制前应用保存或系统偏好，`localStorage` 跨页面持久化，同步更新玻璃光学、`color-scheme` 和 `theme-color`；浏览器冒烟测试覆盖主题切换、跨页持久化及 WebGL 玻璃保持可用。
 - 已提供 `/.well-known/agent-skills/search-index.json`、`/robots.txt`、`/sitemap.xml`、`/llms.txt`；安装面板支持通用 `.agents/skills/` 及常用国内 Agent 的专用目录。
 
 ## 本地证据
