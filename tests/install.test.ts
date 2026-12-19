@@ -1,22 +1,31 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getInstallMethods, type InstallSpec } from '../web/src/lib/install.ts';
+import { getInstallMethods, installTargets, type InstallSpec } from '../web/src/lib/install.ts';
 
 const spec: InstallSpec = {
-  name: 'find-buct-skill', version: '1.1.0',
+  name: 'find-buct-skill', version: '1.2.0',
   discoveryDigest: `sha256:${'c'.repeat(64)}`, zipDigest: `sha256:${'d'.repeat(64)}`,
   cliVersion: '1.11.0', releaseOrigin: 'https://registry.example.net', preview: false,
 };
 
-test('release command selects one Codex skill without skipping confirmation', () => {
+test('release command defaults to the universal project skill directory without skipping confirmation', () => {
   const { command, prompt } = getInstallMethods(spec, 'http://127.0.0.1:3000');
-  assert.equal(command, "npx skills@1.11.0 add 'https://registry.example.net' --skill find-buct-skill --agent codex --project --no-telemetry");
+  assert.equal(command, "npx skills@1.11.0 add 'https://registry.example.net' --skill find-buct-skill --agent universal --project --no-telemetry");
   assert.ok(prompt.includes(command));
   assert.ok(prompt.includes(spec.discoveryDigest));
   assert.ok(prompt.includes(spec.zipDigest));
   assert.match(prompt, /等我确认后再安装/u);
   assert.match(prompt, /find-skills，请选 No/u);
   assert.match(prompt, /\.agents\/skills\/find-buct-skill/u);
+});
+
+test('incompatible agents use their own project skill directories', () => {
+  assert.deepEqual(installTargets.map(({ id }) => id), ['universal', 'claude-code', 'trae-cn', 'qwen-code', 'lingma', 'codebuddy', 'iflow-cli', 'qoder-cn']);
+  for (const [id, path] of [['claude-code', '.claude/skills'], ['trae-cn', '.trae/skills'], ['qwen-code', '.qwen/skills'], ['lingma', '.lingma/skills'], ['codebuddy', '.codebuddy/skills'], ['iflow-cli', '.iflow/skills'], ['qoder-cn', '.qoder/skills']] as const) {
+    const { command, prompt } = getInstallMethods(spec, undefined, id);
+    assert.equal(command, `npx skills@1.11.0 add 'https://registry.example.net' --skill find-buct-skill --agent ${id} --project --no-telemetry`);
+    assert.ok(prompt.includes(`${path}/find-buct-skill/`));
+  }
 });
 
 test('only preview on loopback can advertise a preview install command', () => {

@@ -20,5 +20,16 @@
       "by": "markyangkp",
       "note": "项目所有者要求引入 README 作为人类介绍和目录搜索材料（不进入安装包），并更新 find-buct-skill 的搜索指引；按维护者自审记录本次 find-buct-skill@1.1.0 变更，无独立 GitHub PR 审核。"
     }
+  },
+  {
+    "name": "find-buct-skill",
+    "version": "1.2.0",
+    "contentDigest": "sha256:63422b66c76adcbf7a397c918b6f2dcfef496cea2b41c92dc1e8468e3d8f541d",
+    "reviewedAt": "2026-12-19T18:35:28Z",
+    "approval": {
+      "kind": "maintainer-self-review",
+      "by": "markyangkp",
+      "note": "项目所有者要求支持通用 .agents/skills 安装目标并为国内常用 Agent 提供专用目标；按维护者自审记录本次 find-buct-skill@1.2.0 变更，无独立 GitHub PR 审核。"
+    }
   }
 ]

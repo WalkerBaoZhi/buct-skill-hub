@@ -8,9 +8,15 @@ const preview = process.argv[2] !== '--release';
 const index = JSON.parse(readFileSync(join(dist, '.well-known/agent-skills/index.json'), 'utf8'));
 const manifest = JSON.parse(readFileSync(join(dist, 'release-manifest.json'), 'utf8'));
 const searchIndex = JSON.parse(readFileSync(join(dist, '.well-known/agent-skills/search-index.json'), 'utf8'));
+const robots = readFileSync(join(dist, 'robots.txt'), 'utf8');
+const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+const llms = readFileSync(join(dist, 'llms.txt'), 'utf8');
 check(index.$schema === schema && Array.isArray(index.skills) && (index.skills.length > 0 || !preview && manifest.withdrawnReviewed > 0), 'Discovery index invalid');
 check(manifest.mode === (preview ? 'preview' : 'release') && index.skills.length === manifest.skills.length, 'Unexpected release state');
 check(searchIndex.version === 1 && Array.isArray(searchIndex.skills) && searchIndex.skills.length === manifest.skills.length, 'Search index invalid');
+check(robots.includes(preview ? 'Disallow: /' : 'Sitemap: '), 'robots.txt does not match publication mode');
+check(sitemap.startsWith('<?xml') && sitemap.includes('/skills/'), 'sitemap.xml invalid');
+check(llms.includes('/.well-known/agent-skills/index.json') && llms.includes('/.well-known/agent-skills/search-index.json'), 'llms.txt invalid');
 const allowed = /^\/artifacts\/[a-z0-9-]+\/sha256-[0-9a-f]{64}\/(?:SKILL\.md|[a-z0-9-]+\.zip)$/u;
 for (const [i, skill] of manifest.skills.entries()) {
   check(index.skills[i].name === skill.name && index.skills[i].digest === skill.discovery.digest && index.skills[i].url === skill.discovery.url, 'Index does not match release manifest');

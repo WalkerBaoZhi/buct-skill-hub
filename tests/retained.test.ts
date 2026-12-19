@@ -37,3 +37,22 @@ test('verified previous release is retained once, never after revocation', (t) =
   writeFileSync(artifact, 'artifact tampered');
   assert.throws(() => readPrevious(previousDir, []), /digest mismatch/u);
 });
+
+test('retained assets from an earlier release survive a chained release', (t) => {
+  const previousDir = mkdtempSync(join(tmpdir(), 'buct-retained-chain-'));
+  t.after(() => rmSync(previousDir, { recursive: true, force: true }));
+  const skill = parseSkill(join(input, 'find-buct-skill'));
+  const bytes = Buffer.from('earlier retained fixture');
+  const hash = digest(bytes);
+  const old = { name: skill.name, version: '1.0.0', url: `/artifacts/${skill.name}/${hash.replace(':', '-')}/SKILL.md`, digest: hash };
+  writeFileSync(join(previousDir, 'release-manifest.json'), JSON.stringify({ mode: 'release', commit: '1'.repeat(40), skills: [], retained: [old] }));
+  const artifact = join(previousDir, old.url);
+  mkdirSync(dirname(artifact), { recursive: true });
+  writeFileSync(artifact, bytes);
+  const previous = readPrevious(previousDir, []);
+  assert.deepEqual(previous.map(({ url }) => url), [old.url]);
+  const review = { name: skill.name, version: skill.version, contentDigest: skill.contentDigest, pullRequest: 'https://github.com/example/testing/pull/1', reviewedAt: '2026-12-19' };
+  const result = buildRegistry({ input, mode: 'release', reviews: [review], previous });
+  assert.deepEqual(result.publicFiles.get(old.url), bytes);
+  assert.equal(result.manifest.retained.length, 1);
+});

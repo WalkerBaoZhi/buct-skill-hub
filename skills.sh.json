@@ -1,0 +1,13 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "BUCT Skill Hub",
+      "description": "北化学生社区维护的 Skill 目录与使用指南。",
+      "skills": [
+        "find-buct-skill"
+      ]
+    }
+  ]
+}

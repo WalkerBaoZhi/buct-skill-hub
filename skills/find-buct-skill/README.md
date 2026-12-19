@@ -6,8 +6,13 @@
 
 - 在 BUCT Skill Hub 按任务查找 Skill
 - 说明候选 Skill 的用途、版本、来源、许可和权限披露
-- 指导使用固定版本 CLI 或 ZIP 安装，并核对摘要
+- 指导使用固定版本 CLI 或 ZIP 安装到 `.agents/skills/` 或常用 Agent 的专用目录，并核对摘要
 - 通过 `README` 和搜索索引帮助 Agent 理解一个 Skill 适合什么场景
+
+## 支持的 Agent
+
+- 通用 `.agents/skills/`：Codex、Cursor、GitHub Copilot、Gemini CLI、Cline、OpenCode、Kimi Code CLI 等
+- 专用目录：Claude Code、Trae / Trae CN、Qwen Code、通义灵码、CodeBuddy、iFlow CLI、Qoder / Qoder CN
 
 ## 适合谁
 

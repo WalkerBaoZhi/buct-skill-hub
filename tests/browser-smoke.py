@@ -64,13 +64,23 @@ frame.onload = async () => {
       assert(Boolean(query('.readme-panel')) && query('.readme-panel').textContent.includes('第一次接触 BUCT Skill Hub'), 'README is shown as the human introduction');
       await waitFor(() => Boolean(query('.command-text')));
       const command = query('.command-text').textContent;
-      assert(command === "npx skills@1.11.0 add '" + win.location.origin + "' --skill find-buct-skill --agent codex --project --no-telemetry", 'copyable command targets this preview and skill');
+      assert(command === "npx skills@1.11.0 add '" + win.location.origin + "' --skill find-buct-skill --agent universal --project --no-telemetry", 'copyable command targets this preview and skill');
       assert(doc.querySelectorAll('.install-method[data-glass-host]').length === 2 && query('.reading-panel[data-glass-host]'), 'detail and both install methods use glass');
       if (window.diagnostics.webgl2) {
+        query('.install-methods').scrollIntoView();
         await waitFor(() => query('.detail-heading[data-glass-ready]') && query('.install-method[data-glass-ready]'));
         assert(true, 'detail hero and install controls render through WebGL');
       }
       assert(doc.documentElement.scrollWidth <= win.innerWidth, 'mobile detail, including the command, has no horizontal overflow');
+      const targetSelect = query('#install-target');
+      assert(Boolean(targetSelect) && targetSelect.options.length === 8, 'agent target selector is available');
+      Object.getOwnPropertyDescriptor(win.HTMLSelectElement.prototype, 'value').set.call(targetSelect, 'claude-code');
+      targetSelect.dispatchEvent(new win.Event('change', {bubbles: true}));
+      await waitFor(() => query('.command-text').textContent.includes('--agent claude-code'));
+      assert(query('.command-text').textContent.includes('--agent claude-code'), 'agent-specific install command is generated');
+      Object.getOwnPropertyDescriptor(win.HTMLSelectElement.prototype, 'value').set.call(targetSelect, 'universal');
+      targetSelect.dispatchEvent(new win.Event('change', {bubbles: true}));
+      await waitFor(() => query('.command-text').textContent === command);
       const copied = [];
       Object.defineProperty(win.navigator, 'clipboard', {configurable: true, value: {writeText: async text => { copied.push(text); }}});
       query('.install-method .brand-button').click();
