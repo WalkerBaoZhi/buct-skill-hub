@@ -1,0 +1,27 @@
+# BUCT Skill Hub
+
+北化学生自发维护的非官方社区项目，不代表北京化工大学。不接入校内账号、系统或数据。
+
+这是可离线构建的 Astro 静态 Skill 广场。页面使用 Liquid Glass UI 的真实 React 组件及 WebGL 渲染；没有 WebGL 时组件自己回退。主题取北化公开首页的蓝紫、暖金作为灵感，**不是官方视觉规范**，不使用校徽或官网标识。
+
+## 开发与测试
+
+在仓库目录使用 `.nvmrc` 中的 Node 版本：
+
+```bash
+npm ci --ignore-scripts --no-audit --no-fund
+npm run validate
+npm test
+npm run build
+node scripts/check-dist.ts
+npm run preview -- --host 127.0.0.1
+```
+
+远程工作机的项目专用 Node 可用 `export PATH="$PWD/.tooling/node-v24.24.0-linux-x64/bin:$PATH"` 启用。无需修改系统 Node。预览资产未经过正式审核，不可上传到生产托管。
+
+- [SPEC.md](SPEC.md)：输入、文件结构、主题与发布契约。
+- [投稿 Skill](contributor-tools/buct-skill-pr/SKILL.md)：预检、预览与一次用户确认；正式上游未配置时不写 GitHub。
+- [docs/runbook.md](docs/runbook.md)：验证、上线门槛、备份和撤销。
+- [docs/security.md](docs/security.md)：风险边界与报告流程。
+
+仓库级许可和维护者待确认；样例资产各自声明许可。第三方 Liquid Glass UI MIT 许可证见 `web/src/vendor/liquid-glass/LICENSE`。

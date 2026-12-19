@@ -1,0 +1,42 @@
+import { useMemo, useState } from 'react';
+import { GlassInput } from '../vendor/liquid-glass/glass-input';
+import { GlassCard } from '../vendor/liquid-glass/glass-card';
+import { GlassTabs } from '../vendor/liquid-glass/glass-tabs';
+import { GlassButton } from '../vendor/liquid-glass/glass-button';
+import { Icon } from './Icon';
+import type { CatalogItem } from '../../../scripts/build-registry.ts';
+
+type ListItem = Pick<CatalogItem, 'name' | 'title' | 'description' | 'category' | 'aliases' | 'version' | 'review'>;
+const labels = { all: '全部', research: '学业科研', campus: '校园办事', intro: '入门指南' } as const;
+const icons = { research: 'document', campus: 'compass', intro: 'spark' } as const;
+type Filter = keyof typeof labels;
+const options = Object.entries(labels).map(([value, label]) => ({ value: value as Filter, label }));
+const optics = { borderColor: '#242a7e', borderAlpha: 0.1, borderWidth: 1 };
+const clean = (value: string) => value.normalize('NFKC').toLocaleLowerCase('zh-CN').trim();
+
+export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview: boolean; base: string }) {
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<Filter>('all');
+  const index = useMemo(() => skills.map((skill) => ({ skill, terms: clean([skill.title, skill.name, skill.description, labels[skill.category], ...skill.aliases].join(' ')) })), [skills]);
+  const terms = clean(query).split(/\s+/u).filter(Boolean);
+  const results = index.filter(({ skill, terms: text }) => (selected === 'all' || skill.category === selected) && terms.every((word) => text.includes(word)));
+  const reset = () => { setQuery(''); setSelected('all'); };
+  return <div className="catalog">
+    <div className="catalog-search">
+      <GlassInput type="search" name="q" value={query} onValueChange={setQuery} aria-label="搜索 Skill" placeholder="搜索论文格式、毕设、校园办事…" clearLabel="清空搜索" start={<Icon name="search" />} autoComplete="off" size="lg" className="w-full search-glass" />
+      <div className="suggestions" aria-label="搜索建议"><span>试试</span>{['毕设', '办事流程', '安装'].map((word) => <button type="button" onClick={() => { setSelected('all'); setQuery(word); }} key={word}>{word}</button>)}</div>
+    </div>
+    <section className="directory" aria-labelledby="directory-title">
+      <div className="directory-heading"><div><p className="eyebrow">THE COLLECTION</p><h2 id="directory-title">浏览技能 <span className="count" aria-live="polite" aria-label={`${results.length} 个结果`}>{String(results.length).padStart(2, '0')}</span></h2></div>
+        <GlassTabs aria-label="Skill 分类" size="sm" options={options} value={selected} onValueChange={setSelected} highlightClassName="bg-[#fff]" className="category-tabs" />
+      </div>
+      {results.length ? <div className="skill-grid">{results.map(({ skill }) => <article className="skill-article" key={skill.name}>
+        <GlassCard tint={0.9} blur={5} optics={optics} className="skill-card rounded-[24px]">
+          <div className="card-top"><span className={`skill-icon ${skill.category}`}><Icon name={icons[skill.category]} /></span><span className="pill">{labels[skill.category]}</span></div>
+          <h3><a className="card-link" href={`${base}/skills/${skill.name}/`}>{skill.title}</a></h3><p>{skill.description}</p>
+          <div className="card-footer"><span><i aria-hidden="true" /> {preview ? '预览内容' : skill.review ? '社区已审核' : '未审核'} · v{skill.version}</span><span className="card-arrow" aria-hidden="true"><Icon name="arrow" /></span></div>
+        </GlassCard>
+      </article>)}</div> : <GlassCard className="empty-card" tint={0.94}><h3>没有找到匹配的 Skill</h3><p>换个关键词，或者浏览全部分类。</p><GlassButton className="plain-glass-button" size="md" onClick={reset}>查看全部技能</GlassButton></GlassCard>}
+    </section>
+  </div>;
+}

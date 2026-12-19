@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import { Catalog } from '../components/Catalog';
+import { Icon } from '../components/Icon';
+import { catalog, sitePath } from '../lib/catalog';
+const list = catalog.skills.map(({ name, title, description, category, aliases, version, review }) => ({ name, title, description, category, aliases, version, review }));
+---
+<Base title="北化 Skill 广场" active="catalog">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy"><p class="eyebrow"><i></i> BUCT COMMUNITY <span>/</span> SKILL DIRECTORY</p><h1 id="hero-title">北化 Skill 广场<span>。</span></h1><p>从论文自查到校园办事，找到适合你下一步的 Agent Skill。</p></div>
+    <div class="hero-art" aria-hidden="true"><span class="orbit orbit-outer"></span><span class="orbit orbit-inner"></span><span class="tile tile-back"></span><span class="tile tile-front"><Icon name="mark" /></span><span class="glint">✦</span><span class="glint glint-small">✦</span><small>BUCT / COMMUNITY</small></div>
+  </section>
+  <Catalog client:load skills={list} preview={catalog.mode === 'preview'} base={sitePath('')} />
+</Base>

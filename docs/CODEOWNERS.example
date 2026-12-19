@@ -1,0 +1,11 @@
+# Replace @ORG/... with actual eligible teams; put the result in .github/CODEOWNERS.
+*                      @ORG/maintainers
+/skills/               @ORG/skill-reviewers
+/.github/              @ORG/release-maintainers
+/scripts/              @ORG/release-maintainers
+/release/              @ORG/release-maintainers
+/contributor-tools/    @ORG/release-maintainers
+/web/src/vendor/       @ORG/release-maintainers
+/package.json          @ORG/release-maintainers
+/package-lock.json     @ORG/release-maintainers
+/vercel.json           @ORG/release-maintainers

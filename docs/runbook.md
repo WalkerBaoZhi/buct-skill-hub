@@ -1,0 +1,39 @@
+# 发布与运行手册
+
+## 本地证据
+
+构建后用 `node scripts/check-dist.ts` 验证页面、包、索引和摘要。Firefox 环境可运行 `python3 tests/browser-smoke.py`，覆盖搜索、分类、移动端、详情和玻璃弹窗焦点。仅验证可用的 WebGL2 路径后，才宣称已测试折射。
+
+启动只监听回环的静态服务器后，用 `node scripts/check-http.ts http://127.0.0.1:8766 --local` 验证 HTTP。另在空项目由用户交互确认安装单文件和含引用文件的两个样例，不启用全局或静默安装。
+
+## 公网上线门槛
+
+1. 确定 GitHub Org 与公开上游，配置至少两位 owner、独立 CODEOWNERS（见同目录示例）、main 必需审核、旧批准失效、要求分支及时同步及限制绕过。可信状态为 `buct/trusted-audit`（预期来源为 GitHub Actions）：用无上游写权限的测试账号实测 fork、开 PR、失败重试与真实合并门禁。当前仓库尚未连接真实上游。
+2. 为 3 个种子指定维护人，独立核对来源与许可，更新 `release/reviews.json`；`reviewedAt` 必须为被采用的 GitHub 审核记录的 `submitted_at`。`release/project.json` 只填经核验的 HTTPS 站点根 origin 及投稿工具源 commit。
+3. 用同一份受控候选在两个校园网络和不同时段验证：无代理机器访问站点，npm 下载固定 CLI，发现索引，包下载，目标 Agent 实装。给所有子过程记结果；主站或完整备份的根路径没通过，不能声称通过。Vercel 和 Pages 不预定主备，默认 Pages 子路径仅作网页/手动下载候选。
+4. 由维护者在受保护 main 手动触发 release-candidate，取同一候选归档上线；不允许 PR 预览或直接从源码分支自动部署。托管后跑 `node scripts/check-http.ts <https-origin>`；实际测 CORS、缓存、正确类型、HEAD、404、镜像和交接。Vercel 配置仅供审批后的候选托管使用，未用于发布。
+
+## 首次入库与种子转正
+
+- 先确认仓库可见性、源码许可和首次推送授权。若初始化提交包含 `skills/` 的三个预览样例，仍保持 `release/reviews.json` 为空，不把初始化提交当作审核证据。公开仓库中的预览源码会对外可见，与正式站分发是两回事。
+- 启用 `main` 门禁后，每个种子从当前 `main` 开独立 PR，只改自己的 Skill 目录。确认真实维护人、公开来源和许可，提升版本（例如 `0.1.0` → `0.1.1`），至少由一位非作者维护者在 PR 最新提交上批准。若 `main` 前移，先同步分支，再复审新提交。
+- PR 合并后，由维护者另开发布台账 PR 更新 `release/reviews.json`，不混入任何 Skill 源文件。用可信检查输出的内容摘要、已合并 PR 的链接和 GitHub 审核时间填记录；不能用 PR 创建日期、合并日期或人工估计时间代替审核时间。
+- 在实际运行过投稿与发布流程之前，不移除开发预览标志，不公开承诺可投稿或安装。
+
+## 撤销与回退
+
+维护者在受保护分支提交撤销记录，例如 `{ "name": "skill-id", "version": "1.0.0", "reason": "public advisory reference" }`。复验当前候选只有未撤销内容。移除项目控制的旧公开下载、过期备份和可公开预览；必要时先暂停入口，能清缓存时清缓存。用源站和外部网络分别验证旧 URL 不再由项目提供，并发布公告和卸载说明。私下留证，不把内容挂在取证链接上。
+
+部署、回滚和备份都用**最新撤销清单**检查候选清单。不可裸回退到旧静态快照。普通切换若需要保留旧包，必须确保它对应获准的上一版本、未被撤销，且不复用 URL。上线前需真实演练一次，不能把本地单元测试当作托管处置成功。
+
+本地重建时将 `BUCT_PREVIOUS_DIST` 指向已核验的上一份生产产物目录（不得指向预览）。构建只接续其未撤销、摘要匹配的包，不导回旧清单或旧页面。撤销最后一个已审核版本也可生成空索引；从未有任何审核记录的项目不能生成正式空发布。
+
+切换前用 `check-promotion.ts` 检查待上线的候选包；切换后再加 `--origin`，逐个核对主站与支持完整发现的备份。`--revocations` 必须指向可信 `main` **最新**版本，不使用候选包自身的撤销记录。保留仍可能被公开访问的历史发布清单，重复传入 `--previous-manifest`；没有提供对应清单就不能宣称旧 URL 已验收。
+
+```bash
+node scripts/check-promotion.ts --dist dist \
+  --revocations release/revocations.json \
+  --previous-manifest /path/to/previous/release-manifest.json
+```
+
+上线后追加 `--origin https://<主站域名>`；只接受旧 URL 返回 404 或 410，不把重定向、权限错误或假 404 页面算作成功。另跑 `check-http.ts` 验证 HTTP 类型及响应头。

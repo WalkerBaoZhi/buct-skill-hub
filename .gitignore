@@ -1,0 +1,12 @@
+.tooling/
+node_modules/
+.astro/
+dist/
+.generated/
+.generated-stage-*/
+.env
+.env.*
+!.env.example
+coverage/
+npm-debug.log*
+buct-ui-test-*/

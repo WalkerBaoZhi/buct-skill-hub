@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef3fb">
+  <title>BUCT Skill Hub · Skill 广场</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./prototype.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3 7 9 5 9-5M12 12v10m-4.5-17.5 9 5"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="document" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Zm0 0v7h7M8 14h8m-8 3h6"/></symbol>
+    <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 2c0 5.7 4.3 10 10 10-5.7 0-10 4.3-10 10 0-5.7-4.3-10-10-10 5.7 0 10-4.3 10-10Z"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+  </svg>
+  <a class="skip" href="#main">跳到内容</a>
+  <header class="top wrap">
+    <a class="brand" href="#catalog" aria-label="BUCT Skill Hub 首页">
+      <span class="mark"><svg><use href="#cube"/></svg></span><span>BUCT<span class="brand-sub"> Skill Hub</span></span>
+    </a>
+    <nav aria-label="主导航" class="glass nav-pill">
+      <a href="#catalog" aria-current="page">广场</a>
+      <a href="#guide">使用指南</a>
+      <a href="#contribute">投稿</a>
+    </nav>
+    <span class="top-badge"><span></span>设计预览</span>
+  </header>
+  <main class="wrap" id="main">
+    <section id="catalog-view" aria-labelledby="catalog-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><i></i> BUCT COMMUNITY <span>/</span> SKILL DIRECTORY</p>
+          <h1 id="catalog-title" tabindex="-1">北化 Skill 广场<span>。</span></h1>
+          <p class="lead">从论文自查到校园办事，找到适合你下一步的 Agent Skill。</p>
+        </div>
+        <div class="glass-art" aria-hidden="true"><span class="orbit"></span><span class="tile tile-back"></span><span class="tile tile-front"><svg><use href="#cube"/></svg></span><span class="glint">✦</span><span class="glint small">✦</span></div>
+        <div class="search-group">
+          <div class="glass search-field">
+            <svg aria-hidden="true"><use href="#search"/></svg>
+            <label for="skill-search" class="sr-only">搜索 Skill</label>
+            <input id="skill-search" type="text" placeholder="搜索论文格式、毕设、校园办事…" autocomplete="off">
+            <button type="button" id="clear-search" aria-label="清空搜索" class="icon-button" hidden><svg><use href="#close"/></svg></button>
+            <kbd aria-hidden="true" id="search-shortcut">/</kbd>
+          </div>
+          <div class="suggestions"><span>试试</span><button type="button" data-query="毕设">毕设</button><button type="button" data-query="办事流程">办事流程</button><button type="button" data-query="安装">安装</button></div>
+        </div>
+      </div>
+      <section class="directory" aria-labelledby="directory-title">
+        <div class="directory-head"><div><p class="eyebrow">THE COLLECTION</p><h2 id="directory-title">浏览技能 <span id="result-count" aria-live="polite">03</span></h2></div>
+          <div id="filters" class="glass filters" role="group" aria-label="Skill 分类">
+            <button type="button" data-category="all" aria-pressed="true">全部</button>
+            <button type="button" data-category="research" aria-pressed="false">学业科研</button>
+            <button type="button" data-category="campus" aria-pressed="false">校园办事</button>
+            <button type="button" data-category="intro" aria-pressed="false">入门指南</button>
+          </div>
+        </div>
+        <div class="cards">
+          <article class="glass skill-card" data-slug="buct-thesis-check" data-category="research" data-aliases="毕设 论文格式 参考文献 学位论文 开题 送审 格式自查">
+            <div class="card-top"><span class="app-icon blue"><svg><use href="#document"/></svg></span><span class="chip">学业科研</span></div>
+            <h3>毕业论文格式自查</h3><p>送审前检查封面、目录和参考文献格式。列出需要你确认的地方，不修改原文。</p>
+            <div class="card-bottom"><span><i></i> 纯指令 · 示例内容</span><a href="#skill/buct-thesis-check" aria-label="查看毕业论文格式自查"><svg><use href="#arrow"/></svg></a></div>
+          </article>
+          <article class="glass skill-card" data-slug="buct-campus-guide" data-category="campus" data-aliases="办事流程 校内制度 校园办事 材料 公共入口">
+            <div class="card-top"><span class="app-icon mint"><svg><use href="#compass"/></svg></span><span class="chip">校园办事</span></div>
+            <h3>北化办事流程指南</h3><p>按场景梳理可公开查阅的办事入口、材料和核对步骤，不连接校内账号。</p>
+            <div class="card-bottom"><span><i></i> 纯指令 · 示例内容</span><a href="#skill/buct-campus-guide" aria-label="查看北化办事流程指南"><svg><use href="#arrow"/></svg></a></div>
+          </article>
+          <article class="glass skill-card" data-slug="buct-find-skills" data-category="intro" data-aliases="安装 入门 Agent 检索 下载 搜索 使用指南">
+            <div class="card-top"><span class="app-icon violet"><svg><use href="#spark"/></svg></span><span class="chip">入门指南</span></div>
+            <h3>找到适合我的 Skill</h3><p>说说你要解决的问题，让 Agent 帮你识别适用的 Skill 和安装前需要确认的事项。</p>
+            <div class="card-bottom"><span><i></i> 纯指令 · 示例内容</span><a href="#skill/buct-find-skills" aria-label="查看找到适合我的 Skill"><svg><use href="#arrow"/></svg></a></div>
+          </article>
+        </div>
+        <div class="glass empty" id="empty-results" hidden><h3>没有找到匹配的 Skill</h3><p>换个关键词，或者试试浏览全部分类。</p><button type="button" class="button" id="reset-search">查看全部技能</button></div>
+      </section>
+    </section>
+    <section id="detail-view" class="inner-page" aria-labelledby="detail-title" hidden>
+      <a class="back" href="#catalog">← 返回 Skill 广场</a>
+      <div class="detail-grid">
+        <article class="glass detail-panel">
+          <p class="eyebrow" id="detail-category"></p><h1 id="detail-title" tabindex="-1"></h1><p class="lead" id="detail-description"></p>
+          <div class="detail-section"><h2>可以这样问</h2><blockquote id="detail-example"></blockquote><button type="button" id="copy-example" class="button"><svg><use href="#copy"/></svg>复制示例</button><p id="copy-status" class="feedback" role="status"></p></div>
+          <div class="detail-section"><h2>适用范围</h2><p id="detail-scope"></p></div>
+          <details class="detail-section"><summary>展开查看依据与审核</summary><p>这是原型示例，尚未完成来源与许可审核。正式版本在这里提供来源、适用版本、维护人和可查验的审查记录。</p></details>
+        </article>
+        <aside class="glass detail-panel use-panel"><p class="eyebrow">GET STARTED</p><h2>在 Agent 中使用</h2><p>可以先看示例，再选择适合你的安装方式。</p><button type="button" id="open-install" class="button primary">查看安装方式 <svg><use href="#arrow"/></svg></button><p class="fine">设计预览 · 未提供正式安装包</p></aside>
+      </div>
+    </section>
+    <section id="guide-view" class="inner-page" aria-labelledby="guide-title" hidden>
+      <a class="back" href="#catalog">← 返回 Skill 广场</a>
+      <article class="glass detail-panel prose"><p class="eyebrow">GET STARTED</p><h1 id="guide-title" tabindex="-1">使用指南</h1><p class="lead">先看 Skill 能做什么，再选择怎么用。</p><ol><li>在广场按需求搜索，打开详情了解适用范围。</li><li>选择 CLI 安装、复制纯文本，或手动下载 ZIP。</li><li>确认内容与来源，再在你的 Agent 中加载。</li></ol><p class="fine">这是设计原型，正式发布后才会展示经过实装验证的命令与下载路径。</p></article>
+    </section>
+    <section id="contribute-view" class="inner-page" aria-labelledby="contribute-title" hidden>
+      <a class="back" href="#catalog">← 返回 Skill 广场</a>
+      <article class="glass detail-panel prose"><p class="eyebrow">CONTRIBUTE</p><h1 id="contribute-title" tabindex="-1">投稿一个 Skill</h1><p class="lead">有成品就开 PR，只有想法可以提 Issue。</p><ol><li>把待投稿目录交给 <code>buct-skill-pr</code>。</li><li>检查 Agent 列出的文件、差异和目标仓库，确认可以公开。</li><li>让 Agent 向上游开 PR。维护者审核后，另行安排发布。</li></ol><p class="fine">原型不连接 GitHub，不上传文件。</p></article>
+    </section>
+  </main>
+  <footer class="wrap footer"><span><strong>BUCT Skill Hub</strong> · 北化学生自发维护的非官方社区项目</span><a href="#contribute">参与建设 <span aria-hidden="true">↗</span></a></footer>
+  <dialog id="install-dialog" aria-labelledby="install-title">
+    <div class="dialog-head"><p class="eyebrow">INSTALL OPTIONS</p><form method="dialog"><button class="icon-button" aria-label="关闭"><svg><use href="#close"/></svg></button></form></div>
+    <h2 id="install-title">选择安装方式</h2><p id="install-target"></p>
+    <dl class="install-options"><div><dt>CLI 安装</dt><dd>正式发布后提供实装验证过的命令。</dd></div><div><dt>复制纯文本</dt><dd>适合先阅读或粘贴到支持文本指令的 Agent。</dd></div><div><dt>下载 ZIP</dt><dd>手动解压、检查后放入 Agent 的 Skill 目录。</dd></div></dl>
+    <p class="fine">这里只预览界面，不执行安装，不下载示例包。</p>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,7 @@
+---
+import Base from '../layouts/Base.astro';
+import { sitePath } from '../lib/catalog';
+---
+<Base title="使用指南" active="guide">
+  <article class="reading-panel prose info-page"><p class="eyebrow">GET STARTED</p><h1>使用指南</h1><p class="lead">先看 Skill 适不适合，再选择怎么用。</p><ol><li>在 <a href={sitePath('/')}>Skill 广场</a> 找到条目，打开详情核对来源、许可和适用范围。</li><li>只有单个文本文件的 Skill 可以复制阅读；有多个文件时，请下载 ZIP 并一并解压。</li><li>安装前检查内容，按你的 Agent 指南放进 Skill 目录。不要把下载当作审核，也不要粘贴个人敏感资料。</li></ol><p>站点不会执行命令或自动安装。CLI 与客户端兼容性以实际发布的验收记录为准。</p></article>
+</Base>
