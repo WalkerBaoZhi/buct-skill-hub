@@ -39,6 +39,11 @@ frame.onload = async () => {
         await waitFor(() => ['.site-header', '.hero', '.search-glass', '.skill-card'].every(name => query(name + '[data-glass-ready]')));
         assert(true, 'site chrome, hero, search and directory cards render through WebGL');
       }
+      const input = query('.search-glass input');
+      Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set.call(input, '第一次接触');
+      input.dispatchEvent(new win.Event('input', {bubbles: true}));
+      await waitFor(() => query('.search-glass input').value === '第一次接触' && cards().length === 1);
+      assert(cards()[0] === '查找并使用 BUCT Skill', 'README content is searchable');
       query('.suggestions button').click();
       await waitFor(() => query('.search-glass input').value === '找技能' && cards().length === 1);
       assert(cards()[0] === '查找并使用 BUCT Skill', 'Chinese alias search');
@@ -56,6 +61,7 @@ frame.onload = async () => {
       query('a[href="/skills/find-buct-skill/"]').click();
     } else if (stage === 1) {
       assert(doc.querySelector('h1').textContent === '查找并使用 BUCT Skill' && !query('#reference-checklist.md') && Boolean(query('.detail-main .prose')), 'real detail route and embedded skill text');
+      assert(Boolean(query('.readme-panel')) && query('.readme-panel').textContent.includes('第一次接触 BUCT Skill Hub'), 'README is shown as the human introduction');
       await waitFor(() => Boolean(query('.command-text')));
       const command = query('.command-text').textContent;
       assert(command === "npx skills@1.11.0 add '" + win.location.origin + "' --skill find-buct-skill --agent codex --project --no-telemetry", 'copyable command targets this preview and skill');

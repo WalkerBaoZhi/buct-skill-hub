@@ -9,5 +9,16 @@
       "by": "markyangkp",
       "note": "项目所有者明确授权以维护者自审方式放行初始正式上线的 find-buct-skill@1.0.0；无独立 GitHub PR 审核，后续 Skill 仍需独立审核。"
     }
+  },
+  {
+    "name": "find-buct-skill",
+    "version": "1.1.0",
+    "contentDigest": "sha256:6939fbc2747fcc5603ac91712eb01dde03217e2d7d1265f6b5fac85dc3cfa34f",
+    "reviewedAt": "2026-12-19T18:11:09Z",
+    "approval": {
+      "kind": "maintainer-self-review",
+      "by": "markyangkp",
+      "note": "项目所有者要求引入 README 作为人类介绍和目录搜索材料（不进入安装包），并更新 find-buct-skill 的搜索指引；按维护者自审记录本次 find-buct-skill@1.1.0 变更，无独立 GitHub PR 审核。"
+    }
   }
 ]

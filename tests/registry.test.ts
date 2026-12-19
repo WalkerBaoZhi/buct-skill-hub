@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { test, type TestContext } from 'node:test';
 import { buildRegistry, readReviews, schema } from '../scripts/build-registry.ts';
 import { renderMarkdown } from '../scripts/markdown.ts';
+import { zip } from '../scripts/zip.ts';
 import { digest, parseSkill } from '../scripts/validate.ts';
 
 const source = resolve('skills');
@@ -51,6 +52,43 @@ test('a multi-file skill packages as a deterministic archive', (t) => {
   const bytes = first.publicFiles.get(entry.url)!;
   assert.equal(digest(bytes), entry.digest);
   assert.equal(bytes.readUInt32LE(0), 0x04034b50);
+  const [manifestSkill] = first.manifest.skills;
+  assert.equal(manifestSkill.references.length, 1);
+  assert.match(manifestSkill.readme?.source ?? '', /第一次接触/u);
+  assert.deepEqual(bytes, zip([
+    { path: 'SKILL.md', bytes: readFileSync(join(source, name, 'SKILL.md')) },
+    { path: 'references/guide.md', bytes: Buffer.from('# Guide\n') },
+  ]));
+});
+
+test('README is searchable but never part of the install package', () => {
+  const first = buildRegistry({ input: source, mode: 'preview' });
+  const [skill] = first.manifest.skills;
+  assert.match(skill.readme?.source ?? '', /第一次接触/u);
+  const search = JSON.parse(first.publicFiles.get('/.well-known/agent-skills/search-index.json')!.toString('utf8'));
+  assert.equal(search.version, 1);
+  assert.equal(search.skills.length, 1);
+  assert.match(search.skills[0].readme, /第一次接触/u);
+  assert.equal(skill.discovery.type, 'skill-md');
+  assert.deepEqual(skill.references, []);
+  assert.deepEqual(first.publicFiles.get(skill.downloadZip.url), zip([{ path: 'SKILL.md', bytes: readFileSync(join(source, name, 'SKILL.md')) }]));
+});
+
+test('README.md must be a bounded Markdown introduction', (t) => {
+  const skill = fixture(t);
+  const file = join(skill, 'README.md');
+  const original = readFileSync(file, 'utf8');
+  assert.match(parseSkill(skill).readme?.source ?? '', /^# /u);
+  for (const [text, message] of [
+    ['Intro\n\n## 能做什么\n- x\n', /level-1 heading/u],
+    ['# Title\n\nIntro\n', /level-2 section/u],
+    ['# Title\n\n## 能做什么\n- x\n', /introduction paragraph/u],
+    [`# Title\n\nIntro\n\n## 能做什么\n${'x'.repeat(17 * 1024)}`, /exceeds 16 KiB/u],
+  ] as const) {
+    writeFileSync(file, text);
+    assert.throws(() => parseSkill(skill), message);
+  }
+  writeFileSync(file, original);
 });
 
 test('release filters unreviewed skills, checks version binding, and excludes revoked output', () => {
@@ -59,10 +97,11 @@ test('release filters unreviewed skills, checks version binding, and excludes re
   const review = { name: skill.name, version: skill.version, contentDigest: skill.contentDigest, pullRequest: 'https://github.com/example/testing/pull/1', reviewedAt: '2026-12-19' };
   const release = buildRegistry({ input: source, mode: 'release', reviews: [review] });
   assert.equal(release.manifest.skills[0].review, review);
-  assert.equal(release.publicFiles.size, 2);
+  assert.equal(release.publicFiles.size, 3);
   assert.throws(() => buildRegistry({ input: source, mode: 'release', reviews: [{ ...review, contentDigest: digest('different') }] }), /bump the version/u);
   const revoked = buildRegistry({ input: source, mode: 'release', reviews: [review], revocations: [{ ...review, reason: 'test withdrawal' }] });
-  assert.equal(revoked.publicFiles.size, 0);
+  assert.deepEqual([...revoked.publicFiles.keys()], ['/.well-known/agent-skills/search-index.json']);
+  assert.deepEqual(JSON.parse(revoked.publicFiles.get('/.well-known/agent-skills/search-index.json')!.toString('utf8')).skills, []);
   assert.deepEqual(revoked.index.skills, []);
 });
 

@@ -24,7 +24,7 @@ test('contribution audit accepts exactly one vetted Skill from Git objects', (t)
   cpSync(seed, join(repo.cwd, 'skills/find-buct-skill'), { recursive: true });
   const result = repo.run(base, repo.commit());
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /find-buct-skill@1\.0\.0\s+sha256:[0-9a-f]{64}/u);
+  assert.match(result.stdout, /find-buct-skill@1\.1\.0\s+sha256:[0-9a-f]{64}/u);
 });
 
 test('contribution audit rejects mixed changes and no-version updates', (t) => {
@@ -51,7 +51,7 @@ test('a preview seed can graduate via one version-bumped PR, reviewed against cu
   const main = repo.git('branch', '--show-current');
   repo.git('switch', '-c', 'seed-review');
   const file = join(location, 'SKILL.md');
-  writeFileSync(file, readFileSync(file, 'utf8').replace('version: "1.0.0"', 'version: "1.0.1"'));
+  writeFileSync(file, readFileSync(file, 'utf8').replace('version: "1.1.0"', 'version: "1.1.1"'));
   const proposal = repo.commit();
   assert.equal(repo.run(initial, proposal).status, 0);
   repo.git('switch', main);
@@ -64,5 +64,5 @@ test('a preview seed can graduate via one version-bumped PR, reviewed against cu
   repo.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'merge', '--no-gpg-sign', '--no-edit', main);
   const synced = repo.run(advanced, repo.git('rev-parse', 'HEAD'));
   assert.equal(synced.status, 0, synced.stderr);
-  assert.match(synced.stdout, /find-buct-skill@1\.0\.1/u);
+  assert.match(synced.stdout, /find-buct-skill@1\.1\.1/u);
 });

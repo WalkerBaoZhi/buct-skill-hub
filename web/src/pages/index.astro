@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { Catalog } from '../components/Catalog';
 import { catalog, sitePath } from '../lib/catalog';
-const list = catalog.skills.map(({ name, title, description, category, aliases, version, review }) => ({ name, title, description, category, aliases, version, review }));
+const list = catalog.skills.map(({ name, title, description, category, aliases, version, review, readme }) => ({ name, title, description, category, aliases, version, review, readmeText: readme?.source ?? '' }));
 ---
 <Base title="北化 Skill 广场" active="catalog">
   <Catalog client:load skills={list} preview={catalog.mode === 'preview'} base={sitePath('')} />

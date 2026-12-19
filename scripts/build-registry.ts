@@ -49,12 +49,13 @@ export function buildRegistry({ input, mode, reviews = [], revocations = [], com
     const review = approved.get(key(row));
     check(!review || review.contentDigest === row.contentDigest, `${key(row)}: bytes no longer match reviewed version; bump the version`);
     if (mode === 'release' && !review) return [];
-    const zipped = zip(row.files);
+    const packageFiles = row.files.filter((file) => file.path !== 'README.md');
+    const zipped = zip(packageFiles);
     const zipDigest = digest(zipped);
     const zipUrl = artifactUrl(row.name, zipDigest, `${row.name}.zip`);
     publicFiles.set(zipUrl, zipped);
     let pkg = { type: 'archive', url: zipUrl, digest: zipDigest } as { type: 'skill-md' | 'archive'; url: string; digest: string };
-    if (row.files.length === 1) {
+    if (packageFiles.length === 1) {
       const sha = digest(row.primary.bytes);
       pkg = { type: 'skill-md', url: artifactUrl(row.name, sha, 'SKILL.md'), digest: sha };
       publicFiles.set(pkg.url, row.primary.bytes);
@@ -64,7 +65,8 @@ export function buildRegistry({ input, mode, reviews = [], revocations = [], com
       permissions: row.permissions, aliases: row.aliases, version: row.version, license: row.license,
       maintainer: row.maintainer, provenance: row.provenance, example: row.example, review: review ?? null,
       contentDigest: row.contentDigest, markdown: row.primary.source, bodyHtml: renderMarkdown(row.body),
-      references: row.files.filter((file) => file.path !== 'SKILL.md').map((file) => ({ path: file.path, html: file.path.endsWith('.md') ? renderMarkdown(file.source) : null, text: file.path.endsWith('.txt') ? file.source : null })),
+      readme: row.readme ? { source: row.readme.source, html: renderMarkdown(row.readme.source) } : null,
+      references: row.files.filter((file) => file.path !== 'SKILL.md' && file.path !== 'README.md').map((file) => ({ path: file.path, html: file.path.endsWith('.md') ? renderMarkdown(file.source) : null, text: file.path.endsWith('.txt') ? file.source : null })),
       downloadZip: { url: zipUrl, digest: zipDigest }, discovery: pkg,
     }];
   });
@@ -74,6 +76,8 @@ export function buildRegistry({ input, mode, reviews = [], revocations = [], com
     publicFiles.set(asset.url, bytes);
     retained.push(asset);
   }
+  const searchIndex = { version: 1, skills: items.map(({ name, title, description, aliases, category, version, readme }) => ({ name, title, description, aliases, category, version, url: `/skills/${name}/`, readme: readme?.source ?? null })) };
+  publicFiles.set('/.well-known/agent-skills/search-index.json', Buffer.from(`${JSON.stringify(searchIndex, null, 2)}\n`));
   const manifest = { version: 1, mode, commit, withdrawnReviewed, retained, skills: items };
   const index = { $schema: schema, skills: manifest.skills.map(({ name, description, discovery }) => ({ name, description, ...discovery })) };
   return { manifest, index, publicFiles };
@@ -131,6 +135,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         throw error;
       }
     } finally { rmSync(staging, { recursive: true, force: true }); }
-    console.log(`${mode}: ${index.skills.length} Skills, ${publicFiles.size} distribution files`);
+    console.log(`${mode}: ${index.skills.length} Skills, ${publicFiles.size} public files`);
   } catch (error) { console.error((error as Error).message); process.exitCode = 1; }
 }

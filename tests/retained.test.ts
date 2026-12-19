@@ -33,7 +33,7 @@ test('verified previous release is retained once, never after revocation', (t) =
   const revoked = buildRegistry({ input, mode: 'release', reviews: [review], previous, revocations });
   assert.equal(revoked.manifest.withdrawnReviewed, 1);
   assert.equal(revoked.index.skills.length, 0);
-  assert.equal(revoked.publicFiles.size, 0);
+  assert.deepEqual([...revoked.publicFiles.keys()], ['/.well-known/agent-skills/search-index.json']);
   writeFileSync(artifact, 'artifact tampered');
   assert.throws(() => readPrevious(previousDir, []), /digest mismatch/u);
 });

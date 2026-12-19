@@ -17,6 +17,7 @@ const install = { name: skill.name, version: skill.version, discoveryDigest: ski
   <InstallPanel client:load install={install} zipUrl={sitePath(skill.downloadZip.url)} markdown={skill.discovery.type === 'skill-md' ? skill.markdown : undefined} />
   <div class="detail-grid">
     <div class="detail-main">
+      {skill.readme && <GlassSurface client:visible className="reading-panel readme-panel"><section><h2>Skill 介绍</h2><div class="prose" set:html={skill.readme.html} /></section></GlassSurface>}
       {skill.example && <GlassSurface client:visible className="reading-panel"><section><h2>可以这样问</h2><blockquote>{skill.example}</blockquote></section></GlassSurface>}
       <GlassSurface client:visible className="reading-panel"><section><h2>Skill 正文</h2><div class="prose" set:html={skill.bodyHtml} /></section></GlassSurface>
       {skill.references.length > 0 && <GlassSurface client:visible className="reading-panel"><section><h2>参考资料</h2>{skill.references.map(({ path, html, text }) => <details id={`reference-${path.slice(11)}`} class="reference" open><summary>{path}</summary>{html ? <div class="prose" set:html={html} /> : <pre>{text}</pre>}</details>)}</section></GlassSurface>}

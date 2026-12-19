@@ -6,7 +6,7 @@ import { parseDocument } from 'yaml';
 
 export const categories = { research: '学业科研', campus: '校园办事', intro: '入门指南' } as const;
 export type Category = keyof typeof categories;
-export const limits = { bytes: 2 * 1024 * 1024, files: 128, depth: 8 } as const;
+export const limits = { bytes: 2 * 1024 * 1024, files: 128, depth: 8, readmeBytes: 16 * 1024 } as const;
 const namePattern = /^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const segmentPattern = /^[a-z0-9][a-z0-9._-]{0,79}$/u;
 const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -40,14 +40,14 @@ export function parseSkill(directory: string) {
     check(depth <= limits.depth, `${name}: nesting exceeds limit`);
     for (const file of readdirSync(join(directory, relative)).sort()) {
       const flat = relative ? `${relative}/${file}` : file;
-      check(relative ? segmentPattern.test(file) : file === 'SKILL.md' || file === 'references', `${name}: unsupported path ${flat}`);
+      check(relative ? segmentPattern.test(file) : file === 'SKILL.md' || file === 'README.md' || file === 'references', `${name}: unsupported path ${flat}`);
       const path = join(directory, flat);
       const info = lstatSync(path);
       if (info.isDirectory()) {
         check(flat === 'references' || relative, `${name}: unexpected directory ${flat}`);
         walk(flat, depth + 1);
       } else {
-        check(info.isFile() && (flat === 'SKILL.md' || (relative && /\.(md|txt)$/u.test(file))), `${name}: unsupported file ${flat}`);
+        check(info.isFile() && (flat === 'SKILL.md' || flat === 'README.md' || (relative && /\.(md|txt)$/u.test(file))), `${name}: unsupported file ${flat}`);
         check((info.mode & 0o111) === 0, `${name}: executable file ${flat}`);
         check(info.size <= limits.bytes - totalBytes && files.length < limits.files, `${name}: size or file count exceeds limit`);
         const bytes = readFileSync(path);
@@ -61,6 +61,19 @@ export function parseSkill(directory: string) {
   files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
   const primary = files.find((entry) => entry.path === 'SKILL.md');
   check(primary, `${name}: missing SKILL.md`);
+  const readmeFile = files.find((entry) => entry.path === 'README.md');
+  let readme: { source: string; bytes: Buffer } | undefined;
+  if (readmeFile) {
+    check(readmeFile.bytes.length <= limits.readmeBytes, `${name}: README.md exceeds 16 KiB`);
+    const lines = readmeFile.source.split(/\r?\n/u);
+    const first = lines.find((line) => line.trim().length > 0);
+    check(first && /^# \S/u.test(first), `${name}: README.md must start with a level-1 heading`);
+    const section = lines.findIndex((line) => /^##\s+\S/u.test(line));
+    check(section !== -1, `${name}: README.md needs at least one level-2 section`);
+    const intro = lines.slice(lines.indexOf(first) + 1, section).some((line) => /\S/u.test(line) && !/^#/u.test(line.trim()));
+    check(intro, `${name}: README.md needs an introduction paragraph after the title`);
+    readme = { source: readmeFile.source, bytes: readmeFile.bytes };
+  }
   const blocks = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/u.exec(primary.source);
   check(blocks && blocks[1].length <= 16_384 && blocks[2].trim(), `${name}: invalid or missing frontmatter / body`);
   const yaml = parseDocument(blocks[1], { uniqueKeys: true, strict: true });
@@ -91,7 +104,7 @@ export function parseSkill(directory: string) {
   const maintainer = clean(metadata.get('maintainer'), 'maintainer', 100);
   const provenance = clean(metadata.get('provenance'), 'provenance', 512);
   const contentDigest = digest(JSON.stringify(files.map(({ path, bytes }) => [path, digest(bytes)])));
-  return { name, title, description, license, category, permissions, version, aliases, example, maintainer, provenance, contentDigest, body: blocks[2], primary, files };
+  return { name, title, description, license, category, permissions, version, aliases, example, maintainer, provenance, contentDigest, body: blocks[2], primary, readme, files };
 }
 
 export function readSkills(root: string) {

@@ -7,7 +7,7 @@ metadata:
   category: intro
   permissions: read-only
   maintainer: BUCT Skill Hub
-  version: "1.0.0"
+  version: "1.1.0"
   provenance: BUCT Skill Hub 社区原创的目录发现、下载与使用指南，非北京化工大学官方指南。
   aliases: 找Skill、找技能、下载Skill、安装Skill、使用指南
   example: 帮我在 skill.buct.dev 上找一个适合当前任务的 Skill，说明它是什么、在哪里下载，以及安装前需要我确认什么。
@@ -25,8 +25,9 @@ BUCT Skill Hub 是北化学生社区维护的非官方 Skill 目录，站点根�
 ## 2. 在目录中发现 Skill
 
 1. 读取发现索引 `https://skill.buct.dev/.well-known/agent-skills/index.json`。每个条目包含 `name`、`description`、`type`、`url` 和 `digest`。
-2. 根据任务匹配 `name` 和 `description`，也可以访问 `https://skill.buct.dev/` 搜索或查看分类。
-3. 打开详情页 `https://skill.buct.dev/skills/<name>/`，阅读正文、来源、许可、版本和审核说明；核对是否确实适合当前任务。
+2. 需要按自然语言检索时，读取 `https://skill.buct.dev/.well-known/agent-skills/search-index.json`。使用每个条目的 `title`、`description`、`aliases` 和 `readme` 匹配任务；其中 `readme` 是作者提供的人类介绍，仅用于搜索与了解，不随安装包写入。
+3. 根据任务匹配 `name` 和 `description`，也可以访问 `https://skill.buct.dev/` 搜索或查看分类。
+4. 打开详情页 `https://skill.buct.dev/skills/<name>/`，阅读 Skill 介绍（README）、正文、来源、许可、版本和审核说明；核对是否确实适合当前任务。README 与 SKILL.md 冲突时，以 SKILL.md 的指令和元数据为准。
 
 ## 3. 向用户给出选项
 
@@ -54,7 +55,7 @@ npx skills@1.11.0 add 'https://skill.buct.dev' --skill <name> --agent codex --pr
 
 1. 从详情页下载 ZIP，或使用索引/详情页给出的 `url`。
 2. 核对下载文件的 SHA-256 摘要与页面给出的 `digest` 一致。
-3. 解压后检查文件清单，再将 `SKILL.md` 和引用文件放入目标项目的 `.agents/skills/<name>/`。
+3. 解压后检查文件清单（安装包不包含 README.md），再将 `SKILL.md` 和引用文件放入目标项目的 `.agents/skills/<name>/`。
 4. 如果目标位置已存在同名 Skill，不要直接覆盖；先向用户说明并提出升级或备份方案。
 
 ### 方式 C：只阅读不安装

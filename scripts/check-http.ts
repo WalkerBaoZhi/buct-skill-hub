@@ -13,6 +13,11 @@ check(get.ok && (get.headers.get('content-type') ?? '').includes('application/js
 if (!local) check(get.headers.get('access-control-allow-origin') === '*' && get.headers.has('cache-control'), 'Discovery CORS/cache headers missing');
 const index = await get.json();
 check(index.$schema === schema && Array.isArray(index.skills), 'Discovery format mismatch');
+const search = await fetchPath('/.well-known/agent-skills/search-index.json');
+check(search.ok && (search.headers.get('content-type') ?? '').includes('application/json'), 'Search index unavailable');
+if (!local) check(search.headers.get('access-control-allow-origin') === '*' && search.headers.has('cache-control'), 'Search CORS/cache headers missing');
+const searchIndex = await search.json();
+check(searchIndex.version === 1 && Array.isArray(searchIndex.skills) && searchIndex.skills.length === index.skills.length, 'Search index format mismatch');
 for (const { name, url, type, digest: expected } of index.skills) {
   check(typeof url === 'string' && /^\/artifacts\/[a-z0-9-]+\/sha256-[0-9a-f]{64}\/(?:SKILL\.md|[a-z0-9-]+\.zip)$/u.test(url), `${name}: malformed artifact URL`);
   check(type === 'skill-md' || type === 'archive', `${name}: unknown package type`);

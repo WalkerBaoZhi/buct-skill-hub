@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { check, limits, parseSkill } from './validate.ts';
 
 const rev = /^[0-9a-f]{40}$/u;
-const skillPath = /^skills\/((?=.{1,64}\/)[a-z0-9]+(?:-[a-z0-9]+)*)\/(?:SKILL\.md|references\/(?:[a-z0-9][a-z0-9._-]{0,79}\/)*[a-z0-9][a-z0-9._-]{0,75}\.(?:md|txt))$/u;
+const skillPath = /^skills\/((?=.{1,64}\/)[a-z0-9]+(?:-[a-z0-9]+)*)\/(?:SKILL\.md|README\.md|references\/(?:[a-z0-9][a-z0-9._-]{0,79}\/)*[a-z0-9][a-z0-9._-]{0,75}\.(?:md|txt))$/u;
 const git = (...args: string[]) => execFileSync('git', args, { maxBuffer: limits.bytes + 1024 * 1024 });
 const entries = (sha: string, prefix: string) => git('ls-tree', '-r', '-l', '-z', sha, '--', prefix).toString('utf8').split('\0').filter(Boolean);
 

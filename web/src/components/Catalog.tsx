@@ -6,7 +6,7 @@ import { GlassButton } from '../vendor/liquid-glass/glass-button';
 import { Icon } from './Icon';
 import type { CatalogItem } from '../../../scripts/build-registry.ts';
 
-type ListItem = Pick<CatalogItem, 'name' | 'title' | 'description' | 'category' | 'aliases' | 'version' | 'review'>;
+type ListItem = Pick<CatalogItem, 'name' | 'title' | 'description' | 'category' | 'aliases' | 'version' | 'review'> & { readmeText: string };
 const labels = { all: '全部', research: '学业科研', campus: '校园办事', intro: '入门指南' } as const;
 const icons = { research: 'document', campus: 'compass', intro: 'spark' } as const;
 type Filter = keyof typeof labels;
@@ -16,7 +16,7 @@ const clean = (value: string) => value.normalize('NFKC').toLocaleLowerCase('zh-C
 export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview: boolean; base: string }) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Filter>('all');
-  const index = useMemo(() => skills.map((skill) => ({ skill, terms: clean([skill.title, skill.name, skill.description, labels[skill.category], ...skill.aliases].join(' ')) })), [skills]);
+  const index = useMemo(() => skills.map((skill) => ({ skill, terms: clean([skill.title, skill.name, skill.description, labels[skill.category], ...skill.aliases, skill.readmeText].join(' ')) })), [skills]);
   const terms = clean(query).split(/\s+/u).filter(Boolean);
   const results = index.filter(({ skill, terms: text }) => (selected === 'all' || skill.category === selected) && terms.every((word) => text.includes(word)));
   const reset = () => { setQuery(''); setSelected('all'); };

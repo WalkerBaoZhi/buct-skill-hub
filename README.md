@@ -20,6 +20,7 @@ npm run preview -- --host 127.0.0.1
 远程工作机的项目专用 Node 可用 `export PATH="$PWD/.tooling/node-v24.24.0-linux-x64/bin:$PATH"` 启用。无需修改系统 Node。预览资产未经过正式审核，不可上传到生产托管。
 
 - [SPEC.md](SPEC.md)：输入、文件结构、主题与发布契约。
+- [Skill README 规范](docs/skill-readme-standard.md)：README 用于人类介绍和目录搜索，不进入安装包。
 - [投稿 Skill](contributor-tools/buct-skill-pr/SKILL.md)：预检、预览与一次用户确认；正式上游未配置时不写 GitHub。
 - [docs/runbook.md](docs/runbook.md)：验证、上线门槛、备份和撤销。
 - [docs/security.md](docs/security.md)：风险边界与报告流程。

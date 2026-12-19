@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { getInstallMethods, type InstallSpec } from '../web/src/lib/install.ts';
 
 const spec: InstallSpec = {
-  name: 'find-buct-skill', version: '1.0.0',
+  name: 'find-buct-skill', version: '1.1.0',
   discoveryDigest: `sha256:${'c'.repeat(64)}`, zipDigest: `sha256:${'d'.repeat(64)}`,
   cliVersion: '1.11.0', releaseOrigin: 'https://registry.example.net', preview: false,
 };

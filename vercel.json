@@ -21,6 +21,13 @@
       ]
     },
     {
+      "source": "/.well-known/agent-skills/search-index.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=60, s-maxage=120" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    },
+    {
       "source": "/artifacts/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=600" },
