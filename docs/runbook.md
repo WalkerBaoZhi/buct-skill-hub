@@ -1,5 +1,13 @@
 # 发布与运行手册
 
+## 当前上线状态（2026-12-20）
+
+- 站点：`https://skill.buct.dev`（Vercel 项目 `buct-skill-hub`）
+- 发布产物对应提交：`00c5bdb5f49ec88c0554db30c275245315ec01dc`
+- 唯一正式 Skill：`find-buct-skill@1.0.0`
+- 审核方式：项目所有者明确授权，记录为维护者自审（`approval.kind = "maintainer-self-review"`），不是独立 GitHub PR 审核；后续 Skill 变更仍需独立审核。
+- 已核对：`npm run validate`、`npm test`（17 项）、`npm run build:release`、`node scripts/check-dist.ts --release`、`node scripts/check-promotion.ts --origin https://skill.buct.dev`、生产 HTTP 类型/CORS/缓存/404 检查，以及 `skills@1.11.0` 从生产索引安装并核对摘要。
+
 ## 本地证据
 
 构建后用 `node scripts/check-dist.ts` 验证页面、包、索引和摘要。Firefox 环境可运行 `python3 tests/browser-smoke.py`，覆盖搜索、分类、移动端、详情和玻璃弹窗焦点。仅验证可用的 WebGL2 路径后，才宣称已测试折射。
@@ -8,10 +16,10 @@
 
 ## 公网上线门槛
 
-1. 确定 GitHub Org 与公开上游，配置至少两位 owner、独立 CODEOWNERS（见同目录示例）、main 必需审核、旧批准失效、要求分支及时同步及限制绕过。可信状态为 `buct/trusted-audit`（预期来源为 GitHub Actions）：用无上游写权限的测试账号实测 fork、开 PR、失败重试与真实合并门禁。当前上游仓库已设为 `buct-commons/buct-skill-hub`；仍需完成上述治理配置与真实投稿实测后才能发布。
+1. 确定 GitHub Org 与公开上游，配置至少两位 owner、独立 CODEOWNERS（见同目录示例）、main 必需审核、旧批准失效、要求分支及时同步及限制绕过。可信状态为 `buct/trusted-audit`（预期来源为 GitHub Actions）：用无上游写权限的测试账号实测 fork、开 PR、失败重试与真实合并门禁。当前上游仓库为 `buct-commons/buct-skill-hub`；初始上线采用维护者自审，仍需完成上述治理配置、真实投稿实测并接受独立审核后才能对外承诺完整投稿流程。
 2. 为正式 Skill 指定维护人，独立核对来源与许可，更新 `release/reviews.json`；`reviewedAt` 必须为被采用的 GitHub 审核记录的 `submitted_at`。`release/project.json` 只填经核验的 HTTPS 站点根 origin 及投稿工具源 commit。
 3. 用同一份受控候选在两个校园网络和不同时段验证：无代理机器访问站点，npm 下载固定 CLI，发现索引，包下载，目标 Agent 实装。给所有子过程记结果；主站或完整备份的根路径没通过，不能声称通过。Vercel 和 Pages 不预定主备，默认 Pages 子路径仅作网页/手动下载候选。
-4. 由维护者在受保护 main 手动触发 release-candidate，取同一候选归档上线；不允许 PR 预览或直接从源码分支自动部署。托管后跑 `node scripts/check-http.ts <https-origin>`；实际测 CORS、缓存、正确类型、HEAD、404、镜像和交接。Vercel 配置仅供审批后的候选托管使用，未用于发布。
+4. 由维护者在受保护 main 手动触发 release-candidate，取同一候选归档上线；不允许 PR 预览或直接从源码分支自动部署。托管后跑 `node scripts/check-http.ts <https-origin>`；实际测 CORS、缓存、正确类型、HEAD、404、镜像和交接。当前初始发布使用 `vercel build --prod` 生成 `.vercel/output` 后执行 `vercel deploy --prebuilt --prod`，发布的是 `00c5bdb5f49ec88c0554db30c275245315ec01dc` 的发行产物；后续仍应按候选流程人工确认后发布。
 
 ## 首次入库与正式发布
 
