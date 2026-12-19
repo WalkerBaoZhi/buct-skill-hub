@@ -1,24 +1,28 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { GlassSurface } from '../../components/GlassSurface';
 import { InstallPanel } from '../../components/InstallPanel';
 import { Icon } from '../../components/Icon';
-import { catalog, categoryIcons, categoryLabels, installCommand, sitePath } from '../../lib/catalog';
+import { catalog, categoryIcons, categoryLabels, project, sitePath } from '../../lib/catalog';
 export function getStaticPaths() { return catalog.skills.map((skill) => ({ params: { name: skill.name }, props: { skill } })); }
 const { skill } = Astro.props;
 const preview = catalog.mode === 'preview';
+const install = { name: skill.name, version: skill.version, discoveryDigest: skill.discovery.digest, zipDigest: skill.downloadZip.digest, cliVersion: project.cliVersion, releaseOrigin: project.origin, preview };
 ---
 <Base title={skill.title} description={skill.description} active="catalog">
   <a class="back-link" href={sitePath('/')}>← 返回 Skill 广场</a>
-  <div class="detail-heading"><span class:list={['skill-icon', 'detail-icon', skill.category]}><Icon name={categoryIcons[skill.category]} /></span><p class="eyebrow">{categoryLabels[skill.category]} <span>/</span> {skill.name}</p><h1>{skill.title}</h1><p class="lead">{skill.description}</p><div class="detail-labels"><span class="pill">纯指令</span><span class="pill">v{skill.version}</span><span class="pill">{preview ? '预览内容' : '社区已审核'}</span></div></div>
+  <GlassSurface client:load tone="hero" className="detail-heading">
+    <div><span class:list={['skill-icon', 'detail-icon', skill.category]}><Icon name={categoryIcons[skill.category]} /></span><p class="eyebrow">{categoryLabels[skill.category]} <span>/</span> {skill.name}</p><h1>{skill.title}</h1><p class="lead">{skill.description}</p><div class="detail-labels"><span class="pill">纯指令</span><span class="pill">v{skill.version}</span><span class="pill">{preview ? '预览内容' : '社区已审核'}</span></div></div>
+  </GlassSurface>
+  <InstallPanel client:load install={install} zipUrl={sitePath(skill.downloadZip.url)} markdown={skill.discovery.type === 'skill-md' ? skill.markdown : undefined} />
   <div class="detail-grid">
     <div class="detail-main">
-      {skill.example && <section class="reading-panel"><h2>可以这样问</h2><blockquote>{skill.example}</blockquote></section>}
-      <section class="reading-panel"><h2>Skill 正文</h2><div class="prose" set:html={skill.bodyHtml} /></section>
-      {skill.references.length > 0 && <section class="reading-panel"><h2>参考资料</h2>{skill.references.map(({ path, html, text }) => <details id={`reference-${path.slice(11)}`} class="reference" open><summary>{path}</summary>{html ? <div class="prose" set:html={html} /> : <pre>{text}</pre>}</details>)}</section>}
+      {skill.example && <GlassSurface client:visible className="reading-panel"><section><h2>可以这样问</h2><blockquote>{skill.example}</blockquote></section></GlassSurface>}
+      <GlassSurface client:visible className="reading-panel"><section><h2>Skill 正文</h2><div class="prose" set:html={skill.bodyHtml} /></section></GlassSurface>
+      {skill.references.length > 0 && <GlassSurface client:visible className="reading-panel"><section><h2>参考资料</h2>{skill.references.map(({ path, html, text }) => <details id={`reference-${path.slice(11)}`} class="reference" open><summary>{path}</summary>{html ? <div class="prose" set:html={html} /> : <pre>{text}</pre>}</details>)}</section></GlassSurface>}
     </div>
     <div class="detail-side">
-      <InstallPanel client:load title={skill.title} markdown={skill.markdown} zipUrl={sitePath(skill.downloadZip.url)} preview={preview} copyText={skill.discovery.type === 'skill-md'} nativeInstall={installCommand(skill.name)} />
-      <section class="reading-panel facts"><h2>来源与审核</h2><dl><dt>来源</dt><dd>{skill.provenance}</dd><dt>维护人</dt><dd>{skill.maintainer}</dd><dt>许可</dt><dd>{skill.license}</dd><dt>审核</dt><dd>{skill.review ? <a href={skill.review.pullRequest} rel="noopener noreferrer">{skill.review.reviewedAt} · 查看 PR</a> : '尚无正式审核记录'}</dd><dt>权限披露</dt><dd>只读用途，不是运行沙箱。</dd></dl><details class="reference"><summary>分发摘要</summary><code>{skill.discovery.digest}</code><code>ZIP: {skill.downloadZip.digest}</code></details></section>
+      <GlassSurface client:visible className="reading-panel facts"><section><h2>来源与审核</h2><dl><dt>来源</dt><dd>{skill.provenance}</dd><dt>维护人</dt><dd>{skill.maintainer}</dd><dt>许可</dt><dd>{skill.license}</dd><dt>审核</dt><dd>{skill.review ? <a href={skill.review.pullRequest} rel="noopener noreferrer">{skill.review.reviewedAt} · 查看 PR</a> : '尚无正式审核记录'}</dd><dt>权限披露</dt><dd>只读用途，不是运行沙箱。</dd></dl><details class="reference"><summary>分发摘要</summary><code>{skill.discovery.digest}</code><code>ZIP: {skill.downloadZip.digest}</code></details></section></GlassSurface>
     </div>
   </div>
 </Base>

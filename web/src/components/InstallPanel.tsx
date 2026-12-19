@@ -1,38 +1,80 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { GlassButton } from '../vendor/liquid-glass/glass-button';
-import { GlassCard } from '../vendor/liquid-glass/glass-card';
 import { GlassDialog, GlassDialogClose, GlassDialogContent, GlassDialogDescription, GlassDialogFooter, GlassDialogTitle, GlassDialogTrigger } from '../vendor/liquid-glass/glass-dialog';
+import { getInstallMethods, type InstallSpec } from '../lib/install';
+import { GlassSurface } from './GlassSurface';
 import { Icon } from './Icon';
 
-export function InstallPanel({ title, markdown, zipUrl, preview, copyText, nativeInstall }: { title: string; markdown: string; zipUrl: string; preview: boolean; copyText: boolean; nativeInstall?: string }) {
-  const [copied, setCopied] = useState('');
-  const copy = async (value: string) => {
+function CopyButton({ label, value, text, primary = false }: { label: string; value: string | null; text: RefObject<HTMLPreElement | null>; primary?: boolean }) {
+  const [status, setStatus] = useState('');
+  const copy = async () => {
+    if (!value) return;
     try {
       await navigator.clipboard.writeText(value);
-      setCopied('已复制。');
+      setStatus(`${label}已复制。`);
     } catch {
-      setCopied('无法访问剪贴板，请手动选择下方内容复制。');
+      const node = text.current;
+      if (node) {
+        const details = node.closest('details');
+        if (details) details.open = true;
+        node.focus();
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      setStatus(`无法访问剪贴板，请手动复制${label}。`);
     }
   };
-  return <GlassCard tint={0.93} className="use-panel rounded-[24px]">
-    <p className="eyebrow">GET STARTED</p>
-    <h2>在 Agent 中使用</h2>
-    <p>先核对适用范围与来源，再选择安装方式。</p>
-    <GlassDialog onOpenChange={() => setCopied('')}>
-      <GlassDialogTrigger material="tinted" size="lg" className="brand-button" icon={<Icon name="arrow" />} iconPosition="end">查看安装方式</GlassDialogTrigger>
-      <GlassDialogContent className="install-dialog" tint={0.92}>
-        <GlassDialogTitle>选择安装方式</GlassDialogTitle>
-        <GlassDialogDescription>{title} · {preview ? '预览资产，未经过正式审核' : '安装由你确认，站点不会替你执行'}</GlassDialogDescription>
-        <div className="modal-methods">
-          {nativeInstall && <div className="modal-method"><h3>CLI 安装</h3><p>阅读命令后自行运行，不会静默安装。</p><pre>{nativeInstall}</pre><GlassButton size="sm" onClick={() => copy(nativeInstall)}>复制命令</GlassButton></div>}
-          {copyText && <div className="modal-method"><h3>复制纯文本</h3><p>先阅读正文，再手动贴入支持文本指令的 Agent。</p><GlassButton size="sm" icon={<Icon name="copy" />} onClick={() => copy(markdown)}>复制 SKILL.md</GlassButton><details><summary>手动查看文本</summary><pre tabIndex={0}>{markdown}</pre></details></div>}
-          <div className="modal-method"><h3>下载 ZIP</h3><p>解压检查后，按你的 Agent 指南放入 Skill 目录。</p><a className="quiet-button" href={zipUrl} download><Icon name="download" /> {preview ? '下载预览 ZIP' : '下载 ZIP'}</a></div>
-        </div>
-        <p className="fine" aria-live="polite">{copied}</p>
-        <GlassDialogFooter><GlassDialogClose>关闭</GlassDialogClose></GlassDialogFooter>
-      </GlassDialogContent>
-    </GlassDialog>
-    <a className="quiet-button standalone-download" href={zipUrl} download><Icon name="download" /> {preview ? '预览 ZIP' : '下载 ZIP'}</a>
-    <p className="fine">{preview ? '开发预览 · 未发布' : '纯指令 · 安装前请自行确认'}</p>
-  </GlassCard>;
+  return <div className="method-action">
+    <GlassButton material={primary ? 'tinted' : 'clear'} className={primary ? 'brand-button' : 'prompt-button'} pull={false} disabled={!value} icon={<Icon name="copy" />} onClick={copy}>复制{label}</GlassButton>
+    <p className="copy-feedback" role="status">{status}</p>
+  </div>;
+}
+
+export function InstallPanel({ install, markdown, zipUrl }: { install: InstallSpec; markdown?: string; zipUrl: string }) {
+  const [browserOrigin, setBrowserOrigin] = useState<string>();
+  const commandText = useRef<HTMLPreElement>(null);
+  const promptText = useRef<HTMLPreElement>(null);
+  const markdownText = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    if (install.preview && zipUrl.startsWith('/artifacts/')) setBrowserOrigin(window.location.origin);
+  }, [install.preview, zipUrl]);
+  const { command, prompt } = getInstallMethods(install, browserOrigin);
+
+  return <section className="install-section" aria-labelledby="install-title">
+    <div className="install-heading">
+      <div><p className="eyebrow">INSTALL SKILL</p><h2 id="install-title">安装这个 Skill</h2></div>
+      <span className="pill"><Icon name="shield" /> 仅当前项目 · 需确认</span>
+    </div>
+    {install.preview && <p className="install-notice">开发预览，尚未正式审核。CLI 仅用于本机预览；在其他环境可下载 ZIP 后交给 Agent。</p>}
+    <div className="install-methods">
+      <GlassSurface tone="card" className="install-method">
+        <div className="method-heading"><span className="skill-icon"><Icon name="terminal" /></span><div><span className="eyebrow">01 · TERMINAL</span><h3>用命令安装</h3></div></div>
+        <p>在目标项目的终端中运行。需要 Node.js 和 npm，命令只为 Codex 安装此 Skill。</p>
+        {command ? <pre className="install-code command-text" ref={commandText} tabIndex={0}><code>{command}</code></pre> : <p className="install-code unavailable">{install.preview ? '当前没有可用的本机预览地址。可以下载 ZIP，或用安装提示词走 ZIP 安装。' : '正式分发地址尚未配置。请使用 ZIP 安装。'}</p>}
+        {command && <p className="install-hint">如果 CLI 另问是否安装 <code>find-skills</code>，请选择 No。</p>}
+        <CopyButton label="安装命令" value={command} text={commandText} primary />
+      </GlassSurface>
+      <GlassSurface tone="card" className="install-method">
+        <div className="method-heading"><span className="skill-icon intro"><Icon name="spark" /></span><div><span className="eyebrow">02 · AGENT</span><h3>请 Agent 安装</h3></div></div>
+        <p>把提示词发给能操作项目文件的 Agent。它会先说明来源和路径，再等你确认。</p>
+        <details className="reference prompt-preview"><summary>查看提示词全文</summary><pre className="install-code" ref={promptText} tabIndex={0}>{prompt}</pre></details>
+        <CopyButton label="安装提示词" value={prompt} text={promptText} />
+      </GlassSurface>
+    </div>
+    <div className="install-alternatives">
+      <GlassButton asChild pull={false} icon={<Icon name="download" />} iconPosition="start"><a href={zipUrl} download>{install.preview ? '下载预览 ZIP' : '下载 ZIP'}</a></GlassButton>
+      {markdown && <GlassDialog>
+        <GlassDialogTrigger size="md" className="plain-text-trigger">查看纯文本</GlassDialogTrigger>
+        <GlassDialogContent className="install-dialog" tint={0.78}>
+          <GlassDialogTitle>Skill 纯文本</GlassDialogTitle>
+          <GlassDialogDescription>仅供阅读与复制，不会安装 Skill。</GlassDialogDescription>
+          <div className="modal-methods"><pre className="install-code" ref={markdownText} tabIndex={0}>{markdown}</pre></div>
+          <GlassDialogFooter><CopyButton label=" SKILL.md" value={markdown} text={markdownText} /><GlassDialogClose>关闭</GlassDialogClose></GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>}
+    </div>
+  </section>;
 }

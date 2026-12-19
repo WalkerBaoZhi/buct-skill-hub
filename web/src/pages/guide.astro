@@ -1,7 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
+import { GlassSurface } from '../components/GlassSurface';
 import { sitePath } from '../lib/catalog';
 ---
 <Base title="使用指南" active="guide">
-  <article class="reading-panel prose info-page"><p class="eyebrow">GET STARTED</p><h1>使用指南</h1><p class="lead">先看 Skill 适不适合，再选择怎么用。</p><ol><li>在 <a href={sitePath('/')}>Skill 广场</a> 找到条目，打开详情核对来源、许可和适用范围。</li><li>只有单个文本文件的 Skill 可以复制阅读；有多个文件时，请下载 ZIP 并一并解压。</li><li>安装前检查内容，按你的 Agent 指南放进 Skill 目录。不要把下载当作审核，也不要粘贴个人敏感资料。</li></ol><p>站点不会执行命令或自动安装。CLI 与客户端兼容性以实际发布的验收记录为准。</p></article>
+  <GlassSurface client:load className="reading-panel info-page">
+    <article class="prose"><p class="eyebrow">GET STARTED</p><h1>使用指南</h1><p class="lead">先看 Skill 适不适合，再选择怎么用。</p><ol><li>在 <a href={sitePath('/')}>Skill 广场</a> 找到条目，打开详情核对来源、许可和适用范围。</li><li>用 Codex 时，可复制安装命令到目标项目的终端，或把安装提示词发给 Agent。两种方式都只安装指定 Skill，安装前请确认；运行 CLI 需要 Node.js 和 npm。</li><li>也可下载 ZIP，检查后把 <code>SKILL.md</code> 和引用文件一起解压到对应 Agent 的项目级 Skill 目录。Codex 使用 <code>.agents/skills/</code>。</li></ol><p>本站不自动安装。开发预览不代表正式审核，预览 CLI 命令仅在本机预览时可用。其他 Agent 的安装位置以其自身文档为准。</p></article>
+  </GlassSurface>
 </Base>

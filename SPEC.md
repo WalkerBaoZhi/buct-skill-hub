@@ -1,6 +1,7 @@
 # BUCT Skill Hub v0.1 技术契约
 
-- **应用**：Astro 静态输出；索引与详情是 HTML，`Catalog` 和 `InstallPanel` 两个 React 岛提供搜索和弹窗。真实 Liquid Glass 使用 `GlassInput`、`GlassTabs`、`GlassCard`、`GlassButton`、`GlassDialog`，只由 props 与样式定制。主色 `#242A7E`、点缀 `#D29942`，参考[北化公开官网样式](https://www.buct.edu.cn/_upload/tpl/01/f4/500/template500/css/style.css)；正文实底。此设计不宣称使用了校方标准色，不引用校徽。
+- **应用**：Astro 静态输出。页首、页脚、首页主视觉、目录、详情和文字信息页通过 `GlassSurface` 使用真实 `GlassCard`，搜索、分类、按钮和弹窗使用对应的 Liquid Glass 组件。使用浅色透光背景、较高覆色的阅读面与深色文字；BUCT 主题色只作点缀。没有 WebGL2 时保留 CSS 磨砂与静态 HTML；不使用校徽或官方视觉标识。
+- **详情安装**：提供单独复制安装命令、Agent 安装提示词和下载 ZIP。固定版本 CLI 只选择指定 Skill 与 Codex 的项目级范围，不带跳过确认的参数。正式构建只使用配置的 HTTPS 根 origin；开发预览只在本机回环根路径生成 CLI 命令。提示词要求确认目标与来源、核对摘要且不覆盖现有安装；无法连同一站点时可用用户提供的 ZIP。
 - **依赖**：Node `24.24.0`，npm `11.21.3`，以根 `package-lock.json` 为准。Liquid Glass 执行版本、文件及 MIT 许可见 `web/src/vendor/README.md`。站点不从 CDN 取字体、图片或组件脚本。
 - **源资产**：每个 `skills/<name>/` 含一份 `SKILL.md` 与可选 `references/` 的 UTF-8 Markdown/文本。2 MiB/128 文件上限。校验器接受受限名称、稳定 SemVer、只读用途披露和字符串元数据。`title`、逗号或顿号分隔的 `aliases`、`example` 只用于展示；不改标准前置字段。原始 HTML 丢弃，渲染用标签白名单；不会自动加载投稿内的远程资源。
 - **构建产物**：`scripts/build-registry.ts` 从同一条记录生成 Astro 页面、`.well-known/agent-skills/index.json` 和 `release-manifest.json`。索引使用 Discovery v0.2.0 兼容格式；包按实际字节寻址并用 SHA-256 摘要核对。有引用文件用 ZIP，否则 CLI 可取 `SKILL.md`；所有条目都提供手动 ZIP。ZIP 的顺序、时间和权限固定。`npm run build` 为预览版，含尚未过审的样例并标记 noindex；`npm run build:release` 对未审核内容默认拒绝。

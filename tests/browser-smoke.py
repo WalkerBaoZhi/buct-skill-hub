@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import json
+import os
 import subprocess
 
 PAGE = '''<!doctype html><meta charset="utf-8"><iframe id="app" style="width:1088px;height:800px"></iframe><script>
@@ -28,7 +29,16 @@ frame.onload = async () => {
     await waitFor(() => query('astro-island') && !query('astro-island').hasAttribute('ssr'));
     if (stage === 0) {
       assert(cards().length === 3 && columns() === 2 && Boolean(query('.search-glass[data-glass-host]')), 'desktop layout and genuine glass search');
+      assert(Boolean(query('.site-header[data-glass-host]') && query('.hero[data-glass-host]') && query('.site-footer[data-glass-host]')), 'home and shared navigation/footer use real glass surfaces');
       assert(Boolean(query('.category-tabs[role=radiogroup]')), 'GlassTabs exposes a radio group');
+      const flatBackground = (node) => win.getComputedStyle(node).backgroundImage === 'none';
+      assert([doc.documentElement, doc.body, query('.site-mark'), query('.skill-icon')].every(flatBackground), 'site backdrop and badges use flat colors');
+      assert(doc.querySelectorAll('.hero-mark').length === 1, 'hero has a single decorative mark');
+      const webgl2 = Boolean(doc.createElement('canvas').getContext('webgl2'));
+      if (webgl2) {
+        await waitFor(() => ['.site-header', '.hero', '.search-glass', '.skill-card'].every(name => query(name + '[data-glass-ready]')));
+        assert(true, 'site chrome, hero, search and directory cards render through WebGL');
+      }
       query('.suggestions button').click();
       await waitFor(() => cards().length === 1);
       assert(cards()[0] === '毕业论文格式自查', 'Chinese alias search');
@@ -40,22 +50,59 @@ frame.onload = async () => {
       frame.style.width = '320px';
       await waitFor(() => columns() === 1);
       assert(doc.documentElement.scrollWidth <= win.innerWidth, '320px viewport without horizontal overflow');
-      const webgl2 = Boolean(doc.createElement('canvas').getContext('webgl2'));
       const glassReady = doc.querySelectorAll('[data-glass-ready]').length;
       stage = 1;
       window.diagnostics = {webgl2, glassReady};
       query('a[href="/skills/buct-thesis-check/"]').click();
-    } else {
+    } else if (stage === 1) {
       assert(doc.querySelector('h1').textContent === '毕业论文格式自查' && Boolean(query('.reference[id="reference-checklist.md"]')), 'real detail route and reference');
-      const trigger = query('.use-panel button.brand-button');
+      await waitFor(() => Boolean(query('.command-text')));
+      const command = query('.command-text').textContent;
+      assert(command === "npx skills@1.11.0 add '" + win.location.origin + "' --skill buct-thesis-check --agent codex --project --no-telemetry", 'copyable command targets this preview and skill');
+      assert(doc.querySelectorAll('.install-method[data-glass-host]').length === 2 && query('.reading-panel[data-glass-host]'), 'detail and both install methods use glass');
+      if (window.diagnostics.webgl2) {
+        await waitFor(() => query('.detail-heading[data-glass-ready]') && query('.install-method[data-glass-ready]'));
+        assert(true, 'detail hero and install controls render through WebGL');
+      }
+      assert(doc.documentElement.scrollWidth <= win.innerWidth, 'mobile detail, including the command, has no horizontal overflow');
+      const copied = [];
+      Object.defineProperty(win.navigator, 'clipboard', {configurable: true, value: {writeText: async text => { copied.push(text); }}});
+      query('.install-method .brand-button').click();
+      await waitFor(() => query('.install-method [role=status]').textContent.includes('安装命令已复制'));
+      query('.install-method .prompt-button').click();
+      await waitFor(() => copied.length === 2);
+      assert(copied[0] === command && copied[1] === query('.prompt-preview pre').textContent, 'both copy buttons send the exact displayed text');
+      assert(copied[1].includes(command) && copied[1].includes('等我确认') && copied[1].includes('.agents/skills/buct-thesis-check/'), 'prompt includes command, project scope and consent');
+      const promptButton = query('.install-method .prompt-button');
+      await waitFor(() => promptButton.parentElement.querySelector('[role=status]').textContent.includes('安装提示词已复制') && !promptButton.disabled && promptButton.getAttribute('aria-disabled') !== 'true');
+      Object.defineProperty(win.navigator, 'clipboard', {configurable: true, value: {writeText: async () => { throw Error('denied'); }}});
+      promptButton.click();
+      await waitFor(() => promptButton.parentElement.querySelector('[role=status]').textContent.includes('无法访问剪贴板'));
+      assert(query('.prompt-preview').open && win.getSelection().toString().trim() === copied[1].trim(), 'clipboard failure opens and selects the prompt for hand-copying');
+      assert(Boolean(query('.install-alternatives a[download][href$=".zip"]')), 'ZIP remains directly accessible');
+      stage = 2;
+      win.location.href = '/skills/buct-find-skills/';
+    } else if (stage === 2) {
+      const trigger = query('.plain-text-trigger');
+      await waitFor(() => Boolean(query('.command-text')) && Boolean(trigger));
       trigger.focus();
       trigger.click();
       await waitFor(() => Boolean(query('[role=dialog], dialog[open]')));
-      assert(Boolean(query('.modal-method a[download]')), 'GlassDialog opens and exposes ZIP');
-      query('.install-dialog button:last-of-type').click();
+      assert(Boolean(query('.install-dialog .modal-methods pre')), 'GlassDialog opens and exposes the single-file source');
+      [...doc.querySelectorAll('.install-dialog button')].find(button => button.textContent.trim() === '关闭').click();
       await waitFor(() => !query('[role=dialog], dialog[open]'));
+      await waitFor(() => doc.activeElement === trigger);
       assert(doc.activeElement === trigger, 'dialog restores keyboard focus');
-      report({checks, ...window.diagnostics});
+      stage = 3;
+      win.location.href = '/guide/';
+    } else {
+      assert(Boolean(query('.info-page[data-glass-host] h1')), 'guide, contribution and privacy use glass reading panels: ' + win.location.pathname);
+      if (window.diagnostics.webgl2) {
+        await waitFor(() => query('.info-page[data-glass-ready]'));
+        assert(true, 'reading panel renders through WebGL: ' + win.location.pathname);
+      }
+      if (++stage < 6) win.location.href = stage === 4 ? '/contribute/' : '/about/';
+      else report({checks, ...window.diagnostics});
     }
   } catch (error) { report({checks, error: String(error)}); }
 };
@@ -95,11 +142,20 @@ def main():
     tooling.mkdir(exist_ok=True)
     with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, TemporaryDirectory(dir=root, prefix='buct-ui-test-') as profile:
         Thread(target=server.serve_forever, daemon=True).start()
-        browser = subprocess.Popen(['firefox', '--headless', '--no-remote', '--profile', profile, f'http://127.0.0.1:{server.server_port}/__test'], stdout=subprocess.DEVNULL)
+        url = f'http://127.0.0.1:{server.server_port}/__test'
+        chrome = os.environ.get('BUCT_CHROME')
+        if chrome:
+            args = [chrome, '--headless', '--disable-background-networking', '--disable-component-update',
+                    '--disable-crash-reporter', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+                    '--window-size=1280,960', f'--user-data-dir={profile}', url]
+        else:
+            args = ['firefox', '--headless', '--no-remote', '--profile', profile, url]
+        browser = subprocess.Popen(args, stdout=subprocess.DEVNULL)
         try:
-            assert done.wait(25), f'Firefox did not report results (status: {browser.poll()})'
+            assert done.wait(40 if chrome else 25), f'Browser did not report results (status: {browser.poll()})'
             print(json.dumps(result, ensure_ascii=False))
             assert 'error' not in result, result.get('error')
+            assert not chrome or result.get('webgl2'), 'Chrome did not enable WebGL2'
         finally:
             browser.terminate()
             try:
