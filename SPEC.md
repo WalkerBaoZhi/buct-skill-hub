@@ -7,6 +7,6 @@
 - **构建产物**：`scripts/build-registry.ts` 从同一条记录生成 Astro 页面、`.well-known/agent-skills/index.json`、`.well-known/agent-skills/search-index.json` 和 `release-manifest.json`。发现索引使用 Discovery v0.2.0 兼容格式；搜索索引包含 `name`、`title`、`description`、`aliases`、`category`、`version`、详情页路径和 `readme` 原文，供站点搜索与 Agent 查找 Skill。详情页在存在 README 时显示“Skill 介绍”。安装包按实际字节寻址并用 SHA-256 摘要核对；`README.md` 不进入 `SKILL.md`/ZIP 产物。有引用文件用 ZIP，否则 CLI 可取 `SKILL.md`；所有条目都提供手动 ZIP。ZIP 的顺序、时间和权限固定。`npm run build` 为预览版，含尚未过审的样例并标记 noindex；`npm run build:release` 对未审核内容默认拒绝。
 - **投稿与信任**：`buct-skill-pr` 独立放在 `contributor-tools/`，不是公开目录中的 Skill。正式仓库及该工具的固定 SHA 在 `release/project.json` 配置。上游 CI 用 base 的代码，只从 head 读取 Git 对象数据，不执行投稿。CLI 校验和关键词初筛不能证明指令安全。初始单 Skill `find-buct-skill` 经项目所有者明确授权，使用 `approval.kind = "maintainer-self-review"` 的维护者自审记录；页面与清单如实标注，不伪造 GitHub PR 审核，后续 Skill 仍按独立审核流程处理。
 - **发布**：保护 `main`；审核记录绑定版本、内容树摘要、PR 和 GitHub 审核提交时间。release-candidate 工作流再次核对公开 PR 的实际审核、提交历史和内容，再生成候选；不自动部署。紧急撤销通过 `release/revocations.json`，过滤条目及对应公开包。
-- **兼容证据**：2026-12-20 已从 `https://skill.buct.dev` 用 `skills@1.11.0` 项目级安装 `find-buct-skill`，安装后的 `SKILL.md` 摘要与发现索引一致；不等同于真实校园网可达或其它 Agent 兼容。
+- **兼容证据**：2026-12-20 已从 `https://skill.buct.dev` 用 `skills@1.11.0` 项目级安装 `find-buct-skill@1.1.0`，安装目录只含 `SKILL.md`（`README.md` 不进入安装包），摘要与发现索引一致；不等同于真实校园网可达或其它 Agent 兼容。
 - **浏览器与下架证据**：无 WebGL2 的 Firefox 通过搜索、分类、窄屏、详情和安装弹窗测试；软件 WebGL2 Chromium 确认卡片和弹窗启用真实折射且无页面错误。隔离仓库构建带夹具审核的发布后，撤销最后一个 Skill，验证旧详情、旧 ZIP 均不在新产物内。
 - **外部待办**：独立审核人与正式发布审核、两种校园网络和不同时段的实装、托管与备份机制、安全联系人。预览内容不代表学校官方制度。

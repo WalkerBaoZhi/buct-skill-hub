@@ -3,10 +3,10 @@
 ## 当前上线状态（2026-12-20）
 
 - 站点：`https://skill.buct.dev`（Vercel 项目 `buct-skill-hub`）
-- 发布产物对应提交：`00c5bdb5f49ec88c0554db30c275245315ec01dc`
-- 唯一正式 Skill：`find-buct-skill@1.0.0`
+- 发布产物对应提交：`77e3566880dc187e2a82c9602c17614b520f0a72`
+- 唯一正式 Skill：`find-buct-skill@1.1.0`
 - 审核方式：项目所有者明确授权，记录为维护者自审（`approval.kind = "maintainer-self-review"`），不是独立 GitHub PR 审核；后续 Skill 变更仍需独立审核。
-- 已核对：`npm run validate`、`npm test`（17 项）、`npm run build:release`、`node scripts/check-dist.ts --release`、`node scripts/check-promotion.ts --origin https://skill.buct.dev`、生产 HTTP 类型/CORS/缓存/404 检查，以及 `skills@1.11.0` 从生产索引安装并核对摘要。
+- 已核对：`npm run validate`、`npm test`（19 项）、`npm run build:release`、`node scripts/check-dist.ts --release`、`node scripts/check-promotion.ts --origin https://skill.buct.dev`、生产 HTTP 类型/CORS/缓存/404 检查，以及 `skills@1.11.0` 从生产索引安装并核对摘要；安装目录只包含 `SKILL.md`，不含 `README.md`。
 
 ## 本地证据
 
