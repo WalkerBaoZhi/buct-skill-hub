@@ -11,7 +11,22 @@ const links = [{ label: '广场', path: '/', key: 'catalog' }, { label: '使用�
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#edf0f2" />
+    <meta name="theme-color" id="theme-color" content="#edf0f2" />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        let theme = 'light';
+        try {
+          const stored = localStorage.getItem('buct-theme');
+          theme = stored === 'dark' || stored === 'light' ? stored : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        } catch {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
+        document.getElementById('theme-color')?.setAttribute('content', theme === 'dark' ? '#0f1318' : '#edf0f2');
+      })();
+    </script>
     <meta name="description" content={description} />
     {catalog.mode === 'preview' && <meta name="robots" content="noindex, nofollow" />}
     <title>{title} · BUCT Skill Hub</title>
@@ -23,7 +38,13 @@ const links = [{ label: '广场', path: '/', key: 'catalog' }, { label: '使用�
         <div class="header-inner">
           <a class="wordmark" href={sitePath('/')} aria-label="BUCT Skill Hub 首页"><span class="site-mark"><Icon name="mark" /></span><span>BUCT <span class="wordmark-secondary">Skill Hub</span></span></a>
           <nav class="site-nav" aria-label="主导航">{links.map(({ label, path, key }) => <a href={sitePath(path)} aria-current={key === active ? 'page' : undefined}>{label}</a>)}</nav>
-          <span class="community-label"><i></i>{catalog.mode === 'preview' ? '开发预览' : '学生社区'}</span>
+          <div class="header-end">
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换到深色模式" aria-pressed="false">
+              <Icon name="sun" className="theme-icon theme-icon-sun" />
+              <Icon name="moon" className="theme-icon theme-icon-moon" />
+            </button>
+            <span class="community-label"><i></i>{catalog.mode === 'preview' ? '开发预览' : '学生社区'}</span>
+          </div>
         </div>
       </GlassSurface>
     </header>
@@ -33,5 +54,48 @@ const links = [{ label: '广场', path: '/', key: 'catalog' }, { label: '使用�
         <div class="footer-inner"><div><strong>BUCT Skill Hub</strong><p>北化学生自发维护，非北京化工大学官方网站。</p></div><nav aria-label="页脚"><a href={sitePath('/about/')}>关于与隐私</a><a href={sitePath('/contribute/')}>参与建设 <span aria-hidden="true">↗</span></a></nav></div>
       </GlassSurface>
     </footer>
+    <script>
+      (() => {
+        const key = 'buct-theme';
+        const root = document.documentElement;
+        const toggle = document.getElementById('theme-toggle');
+        const meta = document.getElementById('theme-color');
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+        const stored = () => {
+          try {
+            const value = localStorage.getItem(key);
+            return value === 'light' || value === 'dark' ? value : null;
+          } catch {
+            return null;
+          }
+        };
+        const refreshGlass = () => {
+          for (const host of document.querySelectorAll('[data-glass-host]')) host.dispatchEvent(new Event('glass-measure'));
+        };
+        const apply = (theme, persist) => {
+          root.dataset.theme = theme;
+          root.style.colorScheme = theme;
+          meta?.setAttribute('content', theme === 'dark' ? '#0f1318' : '#edf0f2');
+          if (toggle) {
+            toggle.setAttribute('aria-label', theme === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+            toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+          }
+          if (persist) {
+            try {
+              localStorage.setItem(key, theme);
+            } catch {}
+          }
+          requestAnimationFrame(refreshGlass);
+          window.setTimeout(refreshGlass, 60);
+        };
+        toggle?.addEventListener('click', () => {
+          apply(root.dataset.theme === 'dark' ? 'light' : 'dark', true);
+        });
+        media.addEventListener('change', (event) => {
+          if (!stored()) apply(event.matches ? 'dark' : 'light', false);
+        });
+        apply(root.dataset.theme === 'dark' ? 'dark' : 'light', false);
+      })();
+    </script>
   </body>
 </html>

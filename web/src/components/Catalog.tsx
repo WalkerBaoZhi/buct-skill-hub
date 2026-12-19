@@ -37,7 +37,7 @@ export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview
     </section>
     <section className="directory" aria-labelledby="directory-title">
       <div className="directory-heading"><div><p className="eyebrow">THE COLLECTION</p><h2 id="directory-title">浏览技能 <span className="count" aria-live="polite" aria-label={`${results.length} 个结果`}>{String(results.length).padStart(2, '0')}</span></h2></div>
-        <GlassTabs aria-label="Skill 分类" size="sm" options={options} value={selected} onValueChange={setSelected} highlightClassName="bg-[#fff]" className="category-tabs" />
+        <GlassTabs aria-label="Skill 分类" size="sm" options={options} value={selected} onValueChange={setSelected} highlightClassName="bg-white dark:bg-neutral-700" className="category-tabs" />
       </div>
       {results.length ? <div className="skill-grid">{results.map(({ skill }) => <article className="skill-article" key={skill.name}>
         <GlassSurface tone="card" className="skill-card">

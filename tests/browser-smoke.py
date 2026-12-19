@@ -52,6 +52,21 @@ frame.onload = async () => {
       assert(cards().length === 0, 'search combined with category');
       query('.empty-card button').click();
       await waitFor(() => cards().length === 1);
+      const themeToggle = query('#theme-toggle');
+      assert(Boolean(themeToggle) && Boolean(themeToggle.getAttribute('aria-label')), 'theme toggle is available');
+      if (doc.documentElement.dataset.theme === 'dark') {
+        themeToggle.click();
+        await waitFor(() => doc.documentElement.dataset.theme === 'light');
+      }
+      const lightBackground = win.getComputedStyle(doc.documentElement).backgroundColor;
+      themeToggle.click();
+      await waitFor(() => doc.documentElement.dataset.theme === 'dark');
+      assert(win.getComputedStyle(doc.documentElement).colorScheme === 'dark' && win.getComputedStyle(doc.documentElement).backgroundColor !== lightBackground, 'dark theme applies');
+      assert(themeToggle.getAttribute('aria-label') === '切换到浅色模式' && themeToggle.getAttribute('aria-pressed') === 'true' && win.localStorage.getItem('buct-theme') === 'dark', 'theme choice is announced and stored');
+      if (webgl2) {
+        await waitFor(() => ['.site-header', '.hero', '.search-glass', '.skill-card'].every(name => query(name + '[data-glass-ready]')));
+        assert(true, 'dark theme keeps WebGL glass ready');
+      }
       frame.style.width = '320px';
       await waitFor(() => columns() === 1);
       assert(doc.documentElement.scrollWidth <= win.innerWidth, '320px viewport without horizontal overflow');
@@ -62,6 +77,10 @@ frame.onload = async () => {
     } else if (stage === 1) {
       assert(doc.querySelector('h1').textContent === '查找并使用 BUCT Skill' && !query('#reference-checklist.md') && Boolean(query('.detail-main .prose')), 'real detail route and embedded skill text');
       assert(Boolean(query('.readme-panel')) && query('.readme-panel').textContent.includes('第一次接触 BUCT Skill Hub'), 'README is shown as the human introduction');
+      assert(doc.documentElement.dataset.theme === 'dark', 'dark theme persists across pages');
+      query('#theme-toggle').click();
+      await waitFor(() => doc.documentElement.dataset.theme === 'light' && win.localStorage.getItem('buct-theme') === 'light');
+      assert(true, 'theme switches back to light on detail pages');
       await waitFor(() => Boolean(query('.command-text')));
       const command = query('.command-text').textContent;
       assert(command === "npx skills@1.11.0 add '" + win.location.origin + "' --skill find-buct-skill --agent universal --project --no-telemetry", 'copyable command targets this preview and skill');
