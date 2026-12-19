@@ -3,20 +3,20 @@ import { test } from 'node:test';
 import { getInstallMethods, type InstallSpec } from '../web/src/lib/install.ts';
 
 const spec: InstallSpec = {
-  name: 'buct-thesis-check', version: '0.1.0',
+  name: 'find-buct-skill', version: '1.0.0',
   discoveryDigest: `sha256:${'c'.repeat(64)}`, zipDigest: `sha256:${'d'.repeat(64)}`,
   cliVersion: '1.11.0', releaseOrigin: 'https://registry.example.net', preview: false,
 };
 
 test('release command selects one Codex skill without skipping confirmation', () => {
   const { command, prompt } = getInstallMethods(spec, 'http://127.0.0.1:3000');
-  assert.equal(command, "npx skills@1.11.0 add 'https://registry.example.net' --skill buct-thesis-check --agent codex --project --no-telemetry");
+  assert.equal(command, "npx skills@1.11.0 add 'https://registry.example.net' --skill find-buct-skill --agent codex --project --no-telemetry");
   assert.ok(prompt.includes(command));
   assert.ok(prompt.includes(spec.discoveryDigest));
   assert.ok(prompt.includes(spec.zipDigest));
   assert.match(prompt, /等我确认后再安装/u);
   assert.match(prompt, /find-skills，请选 No/u);
-  assert.match(prompt, /\.agents\/skills\/buct-thesis-check/u);
+  assert.match(prompt, /\.agents\/skills\/find-buct-skill/u);
 });
 
 test('only preview on loopback can advertise a preview install command', () => {

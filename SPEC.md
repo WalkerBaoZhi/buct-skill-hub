@@ -7,6 +7,6 @@
 - **构建产物**：`scripts/build-registry.ts` 从同一条记录生成 Astro 页面、`.well-known/agent-skills/index.json` 和 `release-manifest.json`。索引使用 Discovery v0.2.0 兼容格式；包按实际字节寻址并用 SHA-256 摘要核对。有引用文件用 ZIP，否则 CLI 可取 `SKILL.md`；所有条目都提供手动 ZIP。ZIP 的顺序、时间和权限固定。`npm run build` 为预览版，含尚未过审的样例并标记 noindex；`npm run build:release` 对未审核内容默认拒绝。
 - **投稿与信任**：`buct-skill-pr` 独立放在 `contributor-tools/`，不是公开目录中的 Skill。正式仓库及该工具的固定 SHA 在 `release/project.json` 配置。上游 CI 用 base 的代码，只从 head 读取 Git 对象数据，不执行投稿。CLI 校验和关键词初筛不能证明指令安全。
 - **发布**：保护 `main`；审核记录绑定版本、内容树摘要、PR 和 GitHub 审核提交时间。release-candidate 工作流再次核对公开 PR 的实际审核、提交历史和内容，再生成候选；不自动部署。紧急撤销通过 `release/revocations.json`，过滤条目及对应公开包。
-- **兼容证据**：`skills@1.11.0` 在回环静态站列出 3 个样例，并交互确认项目级安装了 `buct-find-skills` 和 `buct-thesis-check`。Codex CLI `0.179.0` 的本地 `skills/list` 识别两者，未调用模型。不等同于真实校园网可达或其它 Agent 兼容。
+- **兼容证据**：`skills@1.11.0` 可从同源发现索引和产物项目级安装 `find-buct-skill`；上线后按最终发行产物复测并记录客户端兼容性，不等同于真实校园网可达或其它 Agent 兼容。
 - **浏览器与下架证据**：无 WebGL2 的 Firefox 通过搜索、分类、窄屏、详情和安装弹窗测试；软件 WebGL2 Chromium 确认卡片和弹窗启用真实折射且无页面错误。隔离仓库构建带夹具审核的发布后，撤销最后一个 Skill，验证旧详情、旧 ZIP 均不在新产物内。
-- **外部待办**：公开上游与域名、独立审核人、两种校园网络和不同时段的实装、托管与备份机制、安全联系人、正式发布审核。预览样例不代表学校官方制度。
+- **外部待办**：独立审核人与正式发布审核、两种校园网络和不同时段的实装、托管与备份机制、安全联系人。预览内容不代表学校官方制度。

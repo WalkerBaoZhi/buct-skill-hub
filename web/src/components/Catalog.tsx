@@ -31,7 +31,7 @@ export function Catalog({ skills, preview, base }: { skills: ListItem[]; preview
         </div>
         <div className="catalog-search">
           <GlassInput type="search" name="q" value={query} onValueChange={setQuery} aria-label="搜索 Skill" placeholder="搜索论文格式、毕设、校园办事…" clearLabel="清空搜索" start={<Icon name="search" />} autoComplete="off" size="lg" className="w-full search-glass" />
-          <div className="suggestions" aria-label="搜索建议"><span>试试</span>{['毕设', '办事流程', '安装'].map((word) => <button type="button" onClick={() => { setSelected('all'); setQuery(word); }} key={word}>{word}</button>)}</div>
+          <div className="suggestions" aria-label="搜索建议"><span>试试</span>{['找技能', '下载', '安装'].map((word) => <button type="button" onClick={() => { setSelected('all'); setQuery(word); }} key={word}>{word}</button>)}</div>
         </div>
       </GlassSurface>
     </section>

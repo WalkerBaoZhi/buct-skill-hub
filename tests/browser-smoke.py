@@ -28,7 +28,7 @@ frame.onload = async () => {
   try {
     await waitFor(() => query('astro-island') && !query('astro-island').hasAttribute('ssr'));
     if (stage === 0) {
-      assert(cards().length === 3 && columns() === 2 && Boolean(query('.search-glass[data-glass-host]')), 'desktop layout and genuine glass search');
+      assert(cards().length === 1 && cards()[0] === '查找并使用 BUCT Skill' && columns() === 2 && Boolean(query('.search-glass[data-glass-host]')), 'desktop layout and genuine glass search');
       assert(Boolean(query('.site-header[data-glass-host]') && query('.hero[data-glass-host]') && query('.site-footer[data-glass-host]')), 'home and shared navigation/footer use real glass surfaces');
       assert(Boolean(query('.category-tabs[role=radiogroup]')), 'GlassTabs exposes a radio group');
       const flatBackground = (node) => win.getComputedStyle(node).backgroundImage === 'none';
@@ -40,25 +40,25 @@ frame.onload = async () => {
         assert(true, 'site chrome, hero, search and directory cards render through WebGL');
       }
       query('.suggestions button').click();
-      await waitFor(() => cards().length === 1);
-      assert(cards()[0] === '毕业论文格式自查', 'Chinese alias search');
+      await waitFor(() => query('.search-glass input').value === '找技能' && cards().length === 1);
+      assert(cards()[0] === '查找并使用 BUCT Skill', 'Chinese alias search');
       query('.category-tabs [role=radio]:nth-of-type(3)').click();
       await waitFor(() => Boolean(query('.empty-card')));
       assert(cards().length === 0, 'search combined with category');
       query('.empty-card button').click();
-      await waitFor(() => cards().length === 3);
+      await waitFor(() => cards().length === 1);
       frame.style.width = '320px';
       await waitFor(() => columns() === 1);
       assert(doc.documentElement.scrollWidth <= win.innerWidth, '320px viewport without horizontal overflow');
       const glassReady = doc.querySelectorAll('[data-glass-ready]').length;
       stage = 1;
       window.diagnostics = {webgl2, glassReady};
-      query('a[href="/skills/buct-thesis-check/"]').click();
+      query('a[href="/skills/find-buct-skill/"]').click();
     } else if (stage === 1) {
-      assert(doc.querySelector('h1').textContent === '毕业论文格式自查' && Boolean(query('.reference[id="reference-checklist.md"]')), 'real detail route and reference');
+      assert(doc.querySelector('h1').textContent === '查找并使用 BUCT Skill' && !query('#reference-checklist.md') && Boolean(query('.detail-main .prose')), 'real detail route and embedded skill text');
       await waitFor(() => Boolean(query('.command-text')));
       const command = query('.command-text').textContent;
-      assert(command === "npx skills@1.11.0 add '" + win.location.origin + "' --skill buct-thesis-check --agent codex --project --no-telemetry", 'copyable command targets this preview and skill');
+      assert(command === "npx skills@1.11.0 add '" + win.location.origin + "' --skill find-buct-skill --agent codex --project --no-telemetry", 'copyable command targets this preview and skill');
       assert(doc.querySelectorAll('.install-method[data-glass-host]').length === 2 && query('.reading-panel[data-glass-host]'), 'detail and both install methods use glass');
       if (window.diagnostics.webgl2) {
         await waitFor(() => query('.detail-heading[data-glass-ready]') && query('.install-method[data-glass-ready]'));
@@ -72,7 +72,7 @@ frame.onload = async () => {
       query('.install-method .prompt-button').click();
       await waitFor(() => copied.length === 2);
       assert(copied[0] === command && copied[1] === query('.prompt-preview pre').textContent, 'both copy buttons send the exact displayed text');
-      assert(copied[1].includes(command) && copied[1].includes('等我确认') && copied[1].includes('.agents/skills/buct-thesis-check/'), 'prompt includes command, project scope and consent');
+      assert(copied[1].includes(command) && copied[1].includes('等我确认') && copied[1].includes('.agents/skills/find-buct-skill/'), 'prompt includes command, project scope and consent');
       const promptButton = query('.install-method .prompt-button');
       await waitFor(() => promptButton.parentElement.querySelector('[role=status]').textContent.includes('安装提示词已复制') && !promptButton.disabled && promptButton.getAttribute('aria-disabled') !== 'true');
       Object.defineProperty(win.navigator, 'clipboard', {configurable: true, value: {writeText: async () => { throw Error('denied'); }}});
@@ -81,7 +81,7 @@ frame.onload = async () => {
       assert(query('.prompt-preview').open && win.getSelection().toString().trim() === copied[1].trim(), 'clipboard failure opens and selects the prompt for hand-copying');
       assert(Boolean(query('.install-alternatives a[download][href$=".zip"]')), 'ZIP remains directly accessible');
       stage = 2;
-      win.location.href = '/skills/buct-find-skills/';
+      win.location.href = '/skills/find-buct-skill/';
     } else if (stage === 2) {
       const trigger = query('.plain-text-trigger');
       await waitFor(() => Boolean(query('.command-text')) && Boolean(trigger));

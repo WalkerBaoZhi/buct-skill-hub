@@ -4,19 +4,19 @@
 
 构建后用 `node scripts/check-dist.ts` 验证页面、包、索引和摘要。Firefox 环境可运行 `python3 tests/browser-smoke.py`，覆盖搜索、分类、移动端、详情和玻璃弹窗焦点。仅验证可用的 WebGL2 路径后，才宣称已测试折射。
 
-启动只监听回环的静态服务器后，用 `node scripts/check-http.ts http://127.0.0.1:8766 --local` 验证 HTTP。另在空项目由用户交互确认安装单文件和含引用文件的两个样例，不启用全局或静默安装。
+启动只监听回环的静态服务器后，用 `node scripts/check-http.ts http://127.0.0.1:8766 --local` 验证 HTTP。另在空项目由用户交互确认安装正式 Skill，不启用全局或静默安装。
 
 ## 公网上线门槛
 
 1. 确定 GitHub Org 与公开上游，配置至少两位 owner、独立 CODEOWNERS（见同目录示例）、main 必需审核、旧批准失效、要求分支及时同步及限制绕过。可信状态为 `buct/trusted-audit`（预期来源为 GitHub Actions）：用无上游写权限的测试账号实测 fork、开 PR、失败重试与真实合并门禁。当前上游仓库已设为 `buct-commons/buct-skill-hub`；仍需完成上述治理配置与真实投稿实测后才能发布。
-2. 为 3 个种子指定维护人，独立核对来源与许可，更新 `release/reviews.json`；`reviewedAt` 必须为被采用的 GitHub 审核记录的 `submitted_at`。`release/project.json` 只填经核验的 HTTPS 站点根 origin 及投稿工具源 commit。
+2. 为正式 Skill 指定维护人，独立核对来源与许可，更新 `release/reviews.json`；`reviewedAt` 必须为被采用的 GitHub 审核记录的 `submitted_at`。`release/project.json` 只填经核验的 HTTPS 站点根 origin 及投稿工具源 commit。
 3. 用同一份受控候选在两个校园网络和不同时段验证：无代理机器访问站点，npm 下载固定 CLI，发现索引，包下载，目标 Agent 实装。给所有子过程记结果；主站或完整备份的根路径没通过，不能声称通过。Vercel 和 Pages 不预定主备，默认 Pages 子路径仅作网页/手动下载候选。
 4. 由维护者在受保护 main 手动触发 release-candidate，取同一候选归档上线；不允许 PR 预览或直接从源码分支自动部署。托管后跑 `node scripts/check-http.ts <https-origin>`；实际测 CORS、缓存、正确类型、HEAD、404、镜像和交接。Vercel 配置仅供审批后的候选托管使用，未用于发布。
 
-## 首次入库与种子转正
+## 首次入库与正式发布
 
-- 先确认仓库可见性、源码许可和首次推送授权。若初始化提交包含 `skills/` 的三个预览样例，仍保持 `release/reviews.json` 为空，不把初始化提交当作审核证据。公开仓库中的预览源码会对外可见，与正式站分发是两回事。
-- 启用 `main` 门禁后，每个种子从当前 `main` 开独立 PR，只改自己的 Skill 目录。确认真实维护人、公开来源和许可，提升版本（例如 `0.1.0` → `0.1.1`），至少由一位非作者维护者在 PR 最新提交上批准。若 `main` 前移，先同步分支，再复审新提交。
+- 先确认仓库可见性、源码许可和首次推送授权。早期预览内容不应被当作审核证据；`release/reviews.json` 只记录真实审核。
+- 启用 `main` 门禁后，每个 Skill 变更从当前 `main` 开独立 PR，只改自己的 Skill 目录。确认真实维护人、公开来源和许可，提升版本，至少由一位非作者维护者在 PR 最新提交上批准。若 `main` 前移，先同步分支，再复审新提交。
 - PR 合并后，由维护者另开发布台账 PR 更新 `release/reviews.json`，不混入任何 Skill 源文件。用可信检查输出的内容摘要、已合并 PR 的链接和 GitHub 审核时间填记录；不能用 PR 创建日期、合并日期或人工估计时间代替审核时间。
 - 在实际运行过投稿与发布流程之前，不移除开发预览标志，不公开承诺可投稿或安装。
 

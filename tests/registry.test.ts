@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test, type TestContext } from 'node:test';
@@ -8,11 +8,12 @@ import { renderMarkdown } from '../scripts/markdown.ts';
 import { digest, parseSkill } from '../scripts/validate.ts';
 
 const source = resolve('skills');
+const name = 'find-buct-skill';
 const fixture = (t: TestContext) => {
   const d = mkdtempSync(join(tmpdir(), 'buct-registry-test-'));
   t.after(() => rmSync(d, { recursive: true, force: true }));
-  const skill = join(d, 'buct-find-skills');
-  cpSync(join(source, 'buct-find-skills'), skill, { recursive: true });
+  const skill = join(d, name);
+  cpSync(join(source, name), skill, { recursive: true });
   return skill;
 };
 const update = (skill: string, edit: (text: string) => string) => {
@@ -20,25 +21,41 @@ const update = (skill: string, edit: (text: string) => string) => {
   writeFileSync(file, edit(readFileSync(file, 'utf8')));
 };
 
-test('preview index and both package types use exact digest and deterministic bytes', () => {
+test('preview index and package type use exact digest and deterministic bytes', () => {
   const first = buildRegistry({ input: source, mode: 'preview' });
   const second = buildRegistry({ input: source, mode: 'preview' });
   assert.deepEqual(first, second);
   assert.equal(first.index.$schema, schema);
-  assert.equal(first.index.skills.length, 3);
-  assert.deepEqual(new Set(first.index.skills.map(({ type }) => type)), new Set(['skill-md', 'archive']));
+  assert.equal(first.index.skills.length, 1);
+  assert.deepEqual(first.index.skills.map(({ type }) => type), ['skill-md']);
   for (const entry of first.index.skills) {
     const bytes = first.publicFiles.get(entry.url)!;
     assert.equal(digest(bytes), entry.digest);
     assert.ok(entry.url.includes(entry.digest.replace(':', '-')));
-    if (entry.type === 'archive') assert.equal(bytes.readUInt32LE(0), 0x04034b50);
   }
   for (const { downloadZip } of first.manifest.skills) assert.equal(digest(first.publicFiles.get(downloadZip.url)!), downloadZip.digest);
 });
 
+test('a multi-file skill packages as a deterministic archive', (t) => {
+  const input = mkdtempSync(join(tmpdir(), 'buct-registry-archive-'));
+  t.after(() => rmSync(input, { recursive: true, force: true }));
+  const skill = join(input, name);
+  cpSync(join(source, name), skill, { recursive: true });
+  mkdirSync(join(skill, 'references'));
+  writeFileSync(join(skill, 'references', 'guide.md'), '# Guide\n');
+  const first = buildRegistry({ input, mode: 'preview' });
+  const second = buildRegistry({ input, mode: 'preview' });
+  assert.deepEqual(first, second);
+  const [entry] = first.index.skills;
+  assert.equal(entry.type, 'archive');
+  const bytes = first.publicFiles.get(entry.url)!;
+  assert.equal(digest(bytes), entry.digest);
+  assert.equal(bytes.readUInt32LE(0), 0x04034b50);
+});
+
 test('release filters unreviewed skills, checks version binding, and excludes revoked output', () => {
   assert.equal(buildRegistry({ input: source, mode: 'release' }).index.skills.length, 0);
-  const skill = parseSkill(join(source, 'buct-find-skills'));
+  const skill = parseSkill(join(source, name));
   const review = { name: skill.name, version: skill.version, contentDigest: skill.contentDigest, pullRequest: 'https://github.com/example/testing/pull/1', reviewedAt: '2026-12-19' };
   const release = buildRegistry({ input: source, mode: 'release', reviews: [review] });
   assert.equal(release.manifest.skills[0].review, review);
@@ -51,7 +68,7 @@ test('release filters unreviewed skills, checks version binding, and excludes re
 
 test('metadata as a sequence, duplicate keys, and name mismatch are rejected', (t) => {
   const skill = fixture(t), original = readFileSync(join(skill, 'SKILL.md'), 'utf8');
-  for (const [transform, message] of [[(s) => s.replace('permissions: read-only', 'permissions: [read-only]'), /string fields/u], [(s) => s.replace('version: ', 'category: intro\n  version: '), /invalid YAML/u], [(s) => s.replace('name: buct-find-skills', 'name: other'), /does not match/u]] as const satisfies readonly [(s: string) => string, RegExp][]) {
+  for (const [transform, message] of [[(s) => s.replace('permissions: read-only', 'permissions: [read-only]'), /string fields/u], [(s) => s.replace('version: ', 'category: intro\n  version: '), /invalid YAML/u], [(s) => s.replace('name: find-buct-skill', 'name: other'), /does not match/u]] as const satisfies readonly [(s: string) => string, RegExp][]) {
     update(skill, () => transform(original));
     assert.throws(() => parseSkill(skill), message);
   }

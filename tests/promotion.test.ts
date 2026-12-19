@@ -9,7 +9,7 @@ import { auditBundle, auditOrigin, parseReleaseManifest } from '../scripts/check
 import { parseSkill } from '../scripts/validate.ts';
 
 const source = resolve('skills');
-const skill = parseSkill(join(source, 'buct-thesis-check'));
+const skill = parseSkill(join(source, 'find-buct-skill'));
 const review = { name: skill.name, version: skill.version, contentDigest: skill.contentDigest, pullRequest: 'https://github.com/example/fixture/pull/1', reviewedAt: '2026-12-19T01:00:00Z' };
 const revoked = [{ name: skill.name, version: skill.version, reason: 'test withdrawal' }];
 const current = 'a'.repeat(40);
@@ -55,7 +55,7 @@ test('promotion detects stale hosted bytes and revoked URLs returning successful
   const withdrawn = fixture(t, root, revoked);
   const bundle = auditBundle(withdrawn.root, revoked, [active.manifest]);
   const oldPackage = active.manifest.skills[0].downloadZip.url;
-  assert.deepEqual(bundle.withdrawn, new Set([oldPackage, `/skills/${skill.name}/`]));
+  assert.deepEqual(bundle.withdrawn, new Set([active.manifest.skills[0].discovery.url, oldPackage, `/skills/${skill.name}/`]));
   let stale: string | undefined;
   let failureStatus = 404;
   const server = createServer((req, res) => {
