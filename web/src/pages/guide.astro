@@ -10,7 +10,7 @@ const campusHub = catalog.skills.find(({ name }) => name === 'buct-hub');
 const campusAuth = catalog.skills.find(({ name }) => name === 'buct-auth');
 ---
 <Base title="使用指南" active="guide">
-  <GlassSurface client:load className="reading-panel info-page">
+  <GlassSurface className="reading-panel info-page">
     <article class="prose">
       <p class="eyebrow">GET STARTED</p><h1>使用指南</h1><p class="lead">找到需要的 Skill，选一种适合你的安装方式。</p>
       {campusHub && <section class="guide-section" aria-labelledby="campus-skills-title">
