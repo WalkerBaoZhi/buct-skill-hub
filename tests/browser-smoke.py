@@ -31,6 +31,11 @@ const checkStaticNavigation = async () => {
     noScript.contentDocument.querySelector('.card-link[href="/skills/find-buct-skill/"]').click();
     await waitFor(() => noScript.contentDocument?.querySelector('.detail-heading h1'), 'static detail route');
     assert(noScript.contentDocument.querySelector('.install-zip a[download]'), 'catalog links and ZIP download remain usable when scripts are disabled');
+    if (expected.hasLicense) {
+      noScript.src = '/skills/buct-auth/#reference-license.txt';
+      await waitFor(() => noScript.contentDocument?.querySelector('.reference-file[open] [id="reference-license.txt"]'), 'static license deep link');
+      assert(true, 'a direct reference link reveals its collapsed file without JavaScript');
+    }
   } finally { noScript.remove(); }
 };
 let stage = 0;
@@ -132,6 +137,10 @@ const testStage = async () => {
       await waitFor(() => query('.search-glass input').value === '找技能' && cards().length === 1, 'suggested search');
       query('.category-tabs [role=radio]:nth-of-type(4)').click();
       await waitFor(() => cards().length === 1 && query('.category-tabs [role=radio]:nth-of-type(4)').getAttribute('aria-checked') === 'true', 'intro category');
+      frame.style.height = '600px';
+      query('.skill-card').scrollIntoView({block: 'center'});
+      const cardY = query('.skill-card').getBoundingClientRect().top;
+      assert(win.scrollY > 0, 'open a Skill from a scrolled mobile catalog');
       await navigate(() => clickPath('/skills/find-buct-skill/'), '/skills/find-buct-skill/');
       assert(transitionLog.some(entry => entry.phase === 'before-preparation' && entry.card && entry.cardName === 'skill-open' && entry.path === '/'), 'tapping a Skill card marks the tapped card for the shared-element transition');
       assert(transitionLog.some(entry => entry.phase === 'after-swap' && entry.detail && entry.detailName === 'skill-open' && entry.path === '/skills/find-buct-skill/'), 'the detail heading joins the shared-element transition');
@@ -142,12 +151,17 @@ const testStage = async () => {
       assert(!query('main[data-detail-enter]'), 'the catalog does not replay the detail entrance animation on return');
       await waitFor(() => query('.search-glass input')?.value === '找技能' && cards().length === 1 && query('.category-tabs [role=radio]:nth-of-type(4)').getAttribute('aria-checked') === 'true', 'restored catalog filter');
       assert(true, 'catalog to detail and back link retain the shell, search and category');
+      assert(Math.abs(query('.skill-card').getBoundingClientRect().top - cardY) <= 2, 'back link restores the card to its original viewport position');
       await navigate(() => win.history.back(), '/skills/find-buct-skill/');
+      transitionLog.length = 0;
       await navigate(() => win.history.back(), '/');
       assert(transitionLog.some(entry => entry.phase === 'before-preparation' && entry.detail && entry.detailName === 'skill-open'), 'browser Back marks the detail heading for the reverse transition');
       assert(transitionLog.some(entry => entry.phase === 'after-swap' && entry.card && entry.cardName === 'skill-open' && entry.path === '/'), 'browser Back returns to the originating Skill card');
-      await navigate(() => clickPath('/skills/find-buct-skill/'), '/skills/find-buct-skill/');
+      await waitFor(() => cards().length === 1, 'restored catalog after browser Back');
+      assert(Math.abs(query('.skill-card').getBoundingClientRect().top - cardY) <= 2, 'browser Back restores the card to its original viewport position');
+      await navigate(() => win.history.forward(), '/skills/find-buct-skill/');
       assert(doc.querySelector('.site-nav [aria-current]')?.getAttribute('href') === '/', 'browser Forward retains the shell and correct active navigation');
+      frame.style.height = '800px';
       stage = 1;
       await testStage();
     } else if (stage === 1) {
@@ -277,6 +291,22 @@ const testStage = async () => {
         assert(!sawReducedTransition, 'prefers-reduced-motion disables the shared-element transition');
         doc.removeEventListener('astro:before-preparation', recordReduced);
         win.matchMedia = realMatchMedia;
+        if (expected.hasLicense) {
+          await navigate(() => clickPath('/skills/buct-auth/'), '/skills/buct-auth/');
+          const license = query('[id="reference-license.txt"]');
+          assert(Boolean(license), 'license reference has a stable anchor');
+          const file = license.closest('details');
+          const summary = file.querySelector('summary');
+          assert(!file.open && summary.textContent.includes('许可证全文') && summary.textContent.includes('GPL-3.0-only') && !query('.reference-panel canvas'), 'the license is a collapsed, clearly labeled lightweight row by default');
+          summary.click();
+          assert(file.open && license.querySelector('pre').textContent.includes('GNU GENERAL PUBLIC LICENSE') && license.querySelector('pre').textContent.includes('END OF TERMS AND CONDITIONS'), 'expanding the row exposes the full license');
+          assert(doc.documentElement.scrollWidth <= win.innerWidth && license.querySelector('pre').scrollWidth <= license.querySelector('pre').clientWidth, 'expanded license text wraps at 320px');
+          summary.click();
+          assert(!file.open, 'the license can be collapsed again');
+          query('.facts a[href="#reference-license.txt"]').click();
+          await waitFor(() => file.open && win.location.hash === '#reference-license.txt', 'license link in source and review');
+          assert(true, 'the license link in source and review opens the matching reference');
+        }
         await checkStaticNavigation();
         report({checks, ...window.diagnostics});
       }
@@ -299,6 +329,7 @@ def main():
     assert manifest['mode'] != 'release' or project['origin'], 'Release needs a configured origin'
     page = PAGE.replace('__BUCT_EXPECTED__', json.dumps({
         'mode': manifest['mode'], 'origin': project['origin'], 'cliVersion': project['cliVersion'], 'count': len(manifest['skills']),
+        'hasLicense': any(row['name'] == 'buct-auth' for row in manifest['skills']),
         'helper': next(row for row in manifest['skills'] if row['name'] == 'buct-skill-pr'),
     }).replace('<', '\\u003c'))
     result, done = {}, Event()
