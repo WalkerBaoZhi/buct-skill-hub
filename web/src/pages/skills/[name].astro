@@ -4,11 +4,18 @@ import { GlassSurface } from '../../components/GlassSurface';
 import { InstallPanel } from '../../components/InstallPanel';
 import { Icon } from '../../components/Icon';
 import { catalog, categoryIcons, categoryLabels, project, sitePath } from '../../lib/catalog';
+import type { Permission } from '../../../../scripts/validate';
 export function getStaticPaths() { return catalog.skills.map((skill) => ({ params: { name: skill.name }, props: { skill } })); }
 const { skill } = Astro.props;
 const preview = catalog.mode === 'preview';
-const writesToGitHub = skill.permissions === 'github-pr';
-const permissionSummary = writesToGitHub ? '仅在你明确确认后，才会创建或复用你的公开 fork、推送分支并发起 GitHub PR。推送即公开投稿内容，不会自动合并或发布。' : '本 Skill 声明为只读用途。权限说明不是运行沙箱。';
+const disclosures: Record<Permission, { label: string; summary: string }> = {
+  'read-only': { label: '只读用途', summary: '只查询或下载本人有权访问的数据，不修改平台业务记录。必要时由本人登录。' },
+  'github-pr': { label: '可写入 GitHub', summary: '仅在你明确确认后，才会创建或复用你的公开 fork、推送分支并发起 GitHub PR。推送即公开投稿内容，不会自动合并或发布。' },
+  'account-session': { label: '管理登录会话', summary: '可检查登录状态，并引导你在本人终端登录或清理本地会话。不索取密码、验证码或会话凭据。' },
+  'campus-write': { label: '可修改校园平台数据', summary: '涉及选退课、邮件管理或提交等平台写操作。每次写入前需确认具体对象、操作及后果；仅在本人授权的账号使用。' },
+};
+const permission = disclosures[skill.permissions];
+const permissionSummary = `${permission.summary} 权限说明不是运行沙箱。`;
 const reviewLabel = preview ? '开发预览' : skill.review?.approval ? '维护者自审 · 非独立审核' : '独立 PR 审核';
 const install = { name: skill.name, version: skill.version, discoveryDigest: skill.discovery.digest, zipDigest: skill.downloadZip.digest, cliVersion: project.cliVersion, releaseOrigin: project.origin, preview };
 ---
@@ -17,7 +24,7 @@ const install = { name: skill.name, version: skill.version, discoveryDigest: ski
   <GlassSurface client:load tone="hero" className="detail-heading">
     <div><span class:list={['skill-icon', 'detail-icon', skill.category]}><Icon name={categoryIcons[skill.category]} /></span><p class="eyebrow">{categoryLabels[skill.category]} <span>/</span> {skill.name}</p><h1>{skill.title}</h1><p class="lead">{skill.description}</p><div class="detail-labels"><span class="pill">v{skill.version}</span><span class="pill">{reviewLabel}</span></div>
       <div class="detail-install-context">
-        <p class="permission-summary"><Icon name="shield" /><span><strong>{writesToGitHub ? '可写入 GitHub' : '只读用途'}</strong> {permissionSummary}</span></p>
+        <p class="permission-summary"><Icon name="shield" /><span><strong>{permission.label}</strong> {permissionSummary}</span></p>
         {skill.compatibility && <p class="permission-summary"><Icon name="terminal" /><span><strong>运行要求</strong> {skill.compatibility}。安装说明见 Skill 正文。</span></p>}
         {skill.scripts.length > 0 && <p class="permission-summary"><Icon name="terminal" /><span><strong>安装包包含脚本</strong> 共 {skill.scripts.length} 个文件。安装不会执行，使用前请核对用途。</span></p>}
         <div class="detail-jumps">{skill.readme && <a href="#skill-introduction">先读使用说明</a>}<a href="#install">前往安装 ↓</a></div>
@@ -33,7 +40,7 @@ const install = { name: skill.name, version: skill.version, discoveryDigest: ski
       {skill.references.length > 0 && <GlassSurface client:visible className="reading-panel"><section><h2>参考资料</h2>{skill.references.map(({ path, html, text }) => <details id={`reference-${path.slice(11)}`} class="reference" open><summary>{path}</summary>{html ? <div class="prose" set:html={html} /> : <pre>{text}</pre>}</details>)}</section></GlassSurface>}
     </div>
     <div class="detail-side">
-      <GlassSurface client:visible className="reading-panel facts"><section><h2>来源与审核</h2><dl><dt>来源</dt><dd>{skill.provenance}</dd><dt>维护人</dt><dd>{skill.maintainer}</dd><dt>许可</dt><dd>{skill.license}</dd><dt>审核</dt><dd>{skill.review ? (skill.review.pullRequest ? <a href={skill.review.pullRequest} rel="noopener noreferrer">{skill.review.reviewedAt} · 查看 PR</a> : <span title={skill.review.approval?.note}>{skill.review.reviewedAt} · 维护者自审</span>) : '尚无正式审核记录'}</dd><dt>权限披露</dt><dd>{permissionSummary}{writesToGitHub && ' 权限说明不是运行沙箱。'}</dd></dl><details class="reference"><summary>分发摘要</summary><code>{skill.discovery.digest}</code><code>ZIP: {skill.downloadZip.digest}</code></details></section></GlassSurface>
+      <GlassSurface client:visible className="reading-panel facts"><section><h2>来源与审核</h2><dl><dt>来源</dt><dd>{skill.provenance}</dd><dt>维护人</dt><dd>{skill.maintainer}</dd><dt>许可</dt><dd>{skill.license}</dd><dt>审核</dt><dd>{skill.review ? (skill.review.pullRequest ? <a href={skill.review.pullRequest} rel="noopener noreferrer">{skill.review.reviewedAt} · 查看 PR</a> : <span title={skill.review.approval?.note}>{skill.review.reviewedAt} · 维护者自审</span>) : '尚无正式审核记录'}</dd><dt>权限披露</dt><dd>{permissionSummary}</dd></dl><details class="reference"><summary>分发摘要</summary><code>{skill.discovery.digest}</code><code>ZIP: {skill.downloadZip.digest}</code></details></section></GlassSurface>
     </div>
   </div>
 </Base>

@@ -49,8 +49,8 @@ frame.onload = async () => {
       assert(cards()[0] === '查找并使用 BUCT Skill', 'README content is searchable');
       Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set.call(input, '投稿');
       input.dispatchEvent(new win.Event('input', {bubbles: true}));
-      await waitFor(() => query('.search-glass input').value === '投稿' && cards().length === 1);
-      assert(cards()[0] === '投稿并分享 BUCT Skill', 'contributor skill is searchable');
+      await waitFor(() => query('.search-glass input').value === '投稿' && cards().includes('投稿并分享 BUCT Skill'));
+      assert(cards().includes('投稿并分享 BUCT Skill'), 'contributor skill is searchable among other matching terms');
       query('.suggestions button').click();
       await waitFor(() => query('.search-glass input').value === '找技能' && cards().length === 1);
       assert(cards()[0] === '查找并使用 BUCT Skill', 'Chinese alias search');
