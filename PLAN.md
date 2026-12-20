@@ -42,6 +42,7 @@ PLAN.md                           # 实施方案
 SPEC.md                           # 字段、构建与部署契约（落地时编写）
 skills/<name>/SKILL.md            # 公共 Skill 唯一源目录
 skills/<name>/references/         # 可选，仅 UTF-8 文本
+skills/<name>/scripts/            # 可选，UTF-8 源码，可保留执行位
 release/revocations.json          # 撤销清单，经维护者审核
 scripts/                          # 可信校验、打包和发布工具，不属于 Skill
 web/                              # Astro 静态站
@@ -50,7 +51,7 @@ tests/                            # fixtures、构建和分发验收
 docs/                             # 投稿、隐私、安全和运维
 ```
 
-- 普通 Skill 只接受 `SKILL.md` 和 `references/` 文本，总大小上限 2 MiB。拒绝可执行脚本、二进制、隐藏文件、符号链接、越界路径，以及要求 Agent 读凭据、外传数据或执行外部写操作的指令。文档里的普通来源链接不等于授权 Agent 访问或执行。
+- Skill 可包含 `SKILL.md`、`README.md`、`references/` 与 `scripts/` 下的 UTF-8 文件，总大小上限 2 MiB；拒绝二进制、隐藏文件、符号链接和越界路径。`scripts/` 中可执行源码进入审核和安装包，但不在 Hub 运行；需要外部 CLI 时，作者独立发布并在 `SKILL.md` 说明。文档里的链接不等于授权 Agent 下载、执行或写入外部系统。
 - `name` 必须与目录名一致，遵循 Agent Skills 的名称约束；必填 `description`、`license`、`metadata.category`、`metadata.permissions`、`metadata.maintainer`、`metadata.version`、`metadata.provenance`。`metadata` 的值一律为字符串，例如 `permissions: "read-only"`、`version: "1.0.0"`，权限标签只是披露，不是沙箱。校内制度和学位要求注明公开来源、版本日期及适用范围；未经授权不复制校内模板或资料。
 - 已发布的 `name + semver` 不可复用于不同内容；内容变化必须升版本并说明改动。每个正式 Skill 有维护人、内容复查周期和最后实测记录。首版两个：`find-buct-skill` 说明如何到 `skill.buct.dev` 发现、下载并使用 Skill，`buct-skill-pr` 说明用户如何整理并投稿分享自己的 Skill。
 - 保护 `main`：禁止直接推送和强推、启用必需检查、CODEOWNERS 审核、改动使旧批准失效、限制绕过。普通 Skill PR 至少一位非作者维护者审核；工作流、校验器、依赖、撤销清单和部署配置由指定维护者单独审核。用普通投稿账号实测不能跳过审核或自行合并。
