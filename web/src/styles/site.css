@@ -3,21 +3,44 @@
 
 :root {
   color-scheme: light;
+  /* ClientRouter swaps the page in place without capturing full-page images. */
+  view-transition-name: none;
   /* Glass canvases overscan for rim distortion; cap the scrollable width at the viewport. */
   overflow-x: clip;
   --accent: #3d5066;
   --ink: #20262e;
   --muted: #505b68;
   --line: #3d49552b;
-  --frost: #ffffff85;
+  --glass-card-tint: #ffffff87;
+  --glass-panel-tint: #ffffffe0;
+  --glass-chrome-tint: #ffffffa6;
+  --glass-hero-tint: #ffffff73;
+  --glass-rim: #ffffffed #ffffffa6 #8391a656;
+  --glass-polish: #ffffffa3;
+  --glass-depth: #4a5e751c;
+  --glass-scene-strength: .39;
   background-color: #edf0f2;
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 body {
+  position: relative;
+  isolation: isolate;
   margin: 0;
   min-height: 100vh;
   overflow-x: clip;
+}
+/* One static, monochrome scene gives the transparent surfaces something to reveal.
+   It scrolls with the document, has no animation, gradients or SVG filters. */
+body::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(585px, 61vw, 840px);
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--glass-scene-strength);
+  background: url('../assets/glass-scene.svg') center top / auto 100% no-repeat;
 }
 a, button, summary, input { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #506b88; outline-offset: 3px; }
@@ -25,11 +48,41 @@ a, button, summary, input { -webkit-tap-highlight-color: transparent; }
 .skip-link { position: fixed; z-index: 20; top: 10px; left: 10px; padding: .55rem .8rem; border-radius: 10px; background: white; transform: translateY(-180%); }
 .skip-link:focus { transform: translateY(0); }
 
-.glass-surface { --surface-radius: 26px; position: relative; isolation: isolate; color: var(--ink); }
-.glass-surface:not([data-glass-ready]) { border: 1px solid #ffffffd9; background-color: var(--frost); box-shadow: inset 0 1px 0 #fff9, 0 0 0 1px #37465720; }
-.glass-hero { --surface-radius: 34px; --frost: #ffffff52; }
-.glass-panel { --frost: #ffffffb8; }
-.glass-chrome { --surface-radius: 28px; --frost: #ffffff82; }
+.glass-surface {
+  --surface-radius: 26px;
+  --frost: var(--glass-panel-tint);
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  border-radius: var(--surface-radius);
+  border: 1px solid;
+  border-color: var(--glass-rim);
+  background-color: var(--frost);
+  box-shadow: inset 0 1px 0 var(--glass-polish), inset 0 -1px 0 var(--glass-depth), 0 5px 12px var(--glass-depth);
+}
+.glass-surface::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid transparent;
+  border-top-color: var(--glass-polish);
+  border-inline-start-color: var(--glass-polish);
+  border-radius: calc(var(--surface-radius) - 4px);
+  pointer-events: none;
+  opacity: .58;
+}
+.glass-hero { --surface-radius: 34px; --frost: var(--glass-hero-tint); }
+.glass-chrome { --surface-radius: 28px; --frost: var(--glass-chrome-tint); }
+.glass-card { --frost: var(--glass-card-tint); }
+
+/* Only the short hero can blur its backdrop. Never blur each card, nested panel,
+   tall reading surface or phone viewport. The static rim/tint works without it. */
+@media (min-width: 48rem) and (not (pointer: coarse)) and (prefers-reduced-motion: no-preference) and (prefers-reduced-transparency: no-preference) {
+  .glass-hero {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+}
 
 .site-header-wrap { padding-block: 22px 24px; }
 .header-inner { min-height: 64px; display: grid; grid-template-columns: 1fr auto 1fr; gap: .7rem; align-items: center; padding-inline: 16px; }
@@ -191,7 +244,12 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-surface { --frost: #f6f7f8; }
+  body::before { display: none; }
+  .glass-surface { background-color: var(--glass-solid, #f6f7f8); }
+}
+@media (forced-colors: active) {
+  body::before, .glass-surface::before { display: none; }
+  .glass-surface { background: Canvas; border-color: CanvasText; box-shadow: none; }
 }
 
 :root[data-theme="dark"] {
@@ -200,15 +258,19 @@ h2 { margin: .35em 0 .2em; font-size: 1.52rem; line-height: 1.3; font-weight: 74
   --ink: #eef2f7;
   --muted: #a3afbf;
   --line: #ffffff24;
-  --frost: #171d25d9;
+  --glass-card-tint: #222b37b3;
+  --glass-panel-tint: #1b222cf2;
+  --glass-chrome-tint: #222b37c9;
+  --glass-hero-tint: #222b3787;
+  --glass-rim: #dce9ff50 #bccde024 #060c1475;
+  --glass-polish: #e3eeff3b;
+  --glass-depth: #00000052;
+  --glass-scene-strength: .74;
+  --glass-solid: #202833;
   background-color: #0f1318;
 }
 :root[data-theme="dark"] :focus-visible { outline-color: #9ec2ee; }
 :root[data-theme="dark"] .skip-link { background: #1b232d; color: var(--ink); }
-:root[data-theme="dark"] .glass-hero { --frost: #1b222c8f; }
-:root[data-theme="dark"] .glass-panel { --frost: #141a21d9; }
-:root[data-theme="dark"] .glass-chrome { --frost: #171d25cc; }
-:root[data-theme="dark"] .glass-surface:not([data-glass-ready]) { border-color: #ffffff2e; box-shadow: inset 0 1px 0 #ffffff1f, 0 0 0 1px #00000038; }
 :root[data-theme="dark"] .site-mark { background-color: #ffffff12; border-color: #ffffff2e; box-shadow: inset 0 1px 0 #ffffff1f, 0 2px 5px #00000033; }
 :root[data-theme="dark"] .site-nav { border-color: #ffffff24; background-color: #ffffff0f; }
 :root[data-theme="dark"] .site-nav [aria-current], :root[data-theme="dark"] .site-nav a:hover { background-color: #ffffff1f; box-shadow: 0 1px 4px #00000040; }
