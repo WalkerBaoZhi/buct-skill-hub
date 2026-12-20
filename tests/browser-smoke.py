@@ -3,12 +3,14 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
+import argparse
 import json
 import os
 import subprocess
 
 PAGE = '''<!doctype html><meta charset="utf-8"><iframe id="app" style="width:1088px;height:800px"></iframe><script>
 const frame = document.getElementById('app');
+const expected = __BUCT_EXPECTED__;
 const report = (result) => fetch('/__report', {method: 'POST', body: JSON.stringify(result)});
 const checks = [];
 const assert = (ok, label) => { if (!ok) throw Error(label); checks.push(label); };
@@ -28,7 +30,8 @@ frame.onload = async () => {
   try {
     await waitFor(() => query('astro-island') && !query('astro-island').hasAttribute('ssr'));
     if (stage === 0) {
-      assert(cards().length === 2 && cards().includes('投稿并分享 BUCT Skill') && cards().includes('查找并使用 BUCT Skill') && columns() === 2 && Boolean(query('.search-glass[data-glass-host]')), 'desktop layout and genuine glass search');
+      assert(cards().length === expected.count && cards().includes('投稿并分享 BUCT Skill') && cards().includes('查找并使用 BUCT Skill') && columns() === 2 && Boolean(query('.search-glass[data-glass-host]')), 'desktop layout and genuine glass search');
+      assert(query('.hero-actions a[href="/guide/#agent-discovery"]') && query('.hero-actions a[href="/contribute/"]'), 'home links to Agent discovery and sharing');
       assert(Boolean(query('.site-header[data-glass-host]') && query('.hero[data-glass-host]') && query('.site-footer[data-glass-host]')), 'home and shared navigation/footer use real glass surfaces');
       assert(Boolean(query('.category-tabs[role=radiogroup]')), 'GlassTabs exposes a radio group');
       const flatBackground = (node) => win.getComputedStyle(node).backgroundImage === 'none';
@@ -55,7 +58,7 @@ frame.onload = async () => {
       await waitFor(() => Boolean(query('.empty-card')));
       assert(cards().length === 0, 'search combined with category');
       query('.empty-card button').click();
-      await waitFor(() => cards().length === 2);
+      await waitFor(() => cards().length === expected.count);
       const themeToggle = query('#theme-toggle');
       assert(Boolean(themeToggle) && Boolean(themeToggle.getAttribute('aria-label')), 'theme toggle is available');
       if (doc.documentElement.dataset.theme === 'dark') {
@@ -87,20 +90,29 @@ frame.onload = async () => {
       assert(true, 'theme switches back to light on detail pages');
       await waitFor(() => Boolean(query('.command-text')));
       const command = query('.command-text').textContent;
-      assert(command === "npx skills@1.11.0 add '" + win.location.origin + "' --skill find-buct-skill --agent universal --project --no-telemetry", 'copyable command targets this preview and skill');
-      assert(doc.querySelectorAll('.install-method[data-glass-host]').length === 2 && query('.reading-panel[data-glass-host]'), 'detail and both install methods use glass');
+      const installOrigin = expected.mode === 'preview' ? win.location.origin : expected.origin;
+      assert(command === "npx skills@" + expected.cliVersion + " add '" + installOrigin + "' --skill find-buct-skill --agent universal --project --no-telemetry", 'copyable command uses the correct origin for ' + expected.mode);
+      assert(doc.querySelectorAll('.install-method[data-glass-host]').length === 3 && query('.install-target[data-glass-host]') && query('.reading-panel[data-glass-host]'), 'detail, target selector and all three install methods use glass');
       if (window.diagnostics.webgl2) {
-        query('.install-methods').scrollIntoView();
-        await waitFor(() => query('.detail-heading[data-glass-ready]') && query('.install-method[data-glass-ready]'));
-        assert(true, 'detail hero and install controls render through WebGL');
+        for (const selector of ['.detail-heading', '.install-target', '.install-method', '.install-zip']) {
+          const surface = query(selector);
+          surface.scrollIntoView({block: 'center'});
+          await waitFor(() => surface.hasAttribute('data-glass-ready'));
+          assert(true, 'detail surface renders through WebGL: ' + selector);
+        }
       }
       assert(doc.documentElement.scrollWidth <= win.innerWidth, 'mobile detail, including the command, has no horizontal overflow');
       const targetSelect = query('#install-target');
-      assert(Boolean(targetSelect) && targetSelect.options.length === 8, 'agent target selector is available');
+      assert(Boolean(targetSelect) && [...targetSelect.options].some(option => option.value === 'claude-code'), 'agent target selector is available');
+      assert(query('#install-target-evidence').textContent.includes('CLI 写入已实测') && query('#install-target-evidence').textContent.includes('不代表已验收客户端加载'), 'CLI evidence does not promise client loading');
+      Object.getOwnPropertyDescriptor(win.HTMLSelectElement.prototype, 'value').set.call(targetSelect, 'trae-cn');
+      targetSelect.dispatchEvent(new win.Event('change', {bubbles: true}));
+      await waitFor(() => query('#install-target-evidence').textContent.includes('尚未实测'));
       Object.getOwnPropertyDescriptor(win.HTMLSelectElement.prototype, 'value').set.call(targetSelect, 'claude-code');
       targetSelect.dispatchEvent(new win.Event('change', {bubbles: true}));
       await waitFor(() => query('.command-text').textContent.includes('--agent claude-code'));
       assert(query('.command-text').textContent.includes('--agent claude-code'), 'agent-specific install command is generated');
+      assert(query('.install-destination').textContent === '.claude/skills/find-buct-skill/', 'manual ZIP destination follows the selected agent');
       Object.getOwnPropertyDescriptor(win.HTMLSelectElement.prototype, 'value').set.call(targetSelect, 'universal');
       targetSelect.dispatchEvent(new win.Event('change', {bubbles: true}));
       await waitFor(() => query('.command-text').textContent === command);
@@ -118,7 +130,14 @@ frame.onload = async () => {
       promptButton.click();
       await waitFor(() => promptButton.parentElement.querySelector('[role=status]').textContent.includes('无法访问剪贴板'));
       assert(query('.prompt-preview').open && win.getSelection().toString().trim() === copied[1].trim(), 'clipboard failure opens and selects the prompt for hand-copying');
-      assert(Boolean(query('.install-alternatives a[download][href$=".zip"]')), 'ZIP remains directly accessible');
+      const zipLink = query('.install-zip a[download][href$=".zip"]');
+      assert(Boolean(zipLink), 'ZIP remains directly accessible');
+      const response = await win.fetch(zipLink.href);
+      const bytes = await response.arrayBuffer();
+      const sha = [...new Uint8Array(await win.crypto.subtle.digest('SHA-256', bytes))].map(byte => byte.toString(16).padStart(2, '0')).join('');
+      assert(response.ok && new DataView(bytes).getUint32(0, true) === 0x04034b50 && query('.install-zip-digest code').textContent === 'sha256:' + sha, 'download is a ZIP and matches the displayed digest');
+      if (expected.mode === 'release') assert(copied[1].includes(expected.origin + zipLink.pathname), 'Agent install prompt carries the exact same release ZIP');
+      else assert(!copied[1].includes(zipLink.pathname), 'preview prompt does not publish a loopback ZIP link');
       stage = 2;
       win.location.href = '/skills/find-buct-skill/';
     } else if (stage === 2) {
@@ -133,6 +152,13 @@ frame.onload = async () => {
       await waitFor(() => doc.activeElement === trigger);
       assert(doc.activeElement === trigger, 'dialog restores keyboard focus');
       stage = 3;
+      win.location.href = '/skills/buct-skill-pr/';
+    } else if (stage === 3) {
+      const permissions = query('.permission-summary'), install = query('.install-section');
+      assert(permissions?.textContent.includes('公开 fork') && (permissions.compareDocumentPosition(install) & win.Node.DOCUMENT_POSITION_FOLLOWING), 'GitHub writes are disclosed before installation');
+      assert(Boolean(query('.detail-install-context a[href="#skill-introduction"]') && query('#skill-introduction')), 'README is linked before installation');
+      if (expected.mode === 'release') assert(query('.detail-labels').textContent.includes('非独立审核'), 'launch self-review is labeled before installation');
+      stage = 4;
       win.location.href = '/guide/';
     } else {
       assert(Boolean(query('.info-page[data-glass-host] h1')), 'guide, contribution and privacy use glass reading panels: ' + win.location.pathname);
@@ -140,7 +166,22 @@ frame.onload = async () => {
         await waitFor(() => query('.info-page[data-glass-ready]'));
         assert(true, 'reading panel renders through WebGL: ' + win.location.pathname);
       }
-      if (++stage < 6) win.location.href = stage === 4 ? '/contribute/' : '/about/';
+      if (stage === 4) {
+        const discovery = query('#agent-discovery');
+        assert(Boolean(discovery?.querySelector('a[href="/skills/find-buct-skill/#install"]')), 'guide links to the installable finder');
+        if (expected.origin) {
+          discovery.scrollIntoView({block: 'center'});
+          await waitFor(() => discovery.querySelector('astro-island:not([ssr])'));
+          let copiedPrompt;
+          Object.defineProperty(win.navigator, 'clipboard', {configurable: true, value: {writeText: async text => { copiedPrompt = text; }}});
+          discovery.querySelector('button').click();
+          await waitFor(() => copiedPrompt);
+          assert(copiedPrompt === discovery.querySelector('pre').textContent && copiedPrompt.includes(expected.origin + '/.well-known/agent-skills/search-index.json') && copiedPrompt.includes('不要直接安装'), 'guide copies an Agent discovery prompt using the public search index');
+        }
+      } else if (stage === 5) {
+        assert(query('a[href="/skills/buct-skill-pr/#install"]') && query('#contribute-manual') && query('a[href$="/buct-skill-hub"]'), 'submission page provides Agent and manual paths');
+      }
+      if (++stage < 7) win.location.href = stage === 5 ? '/contribute/' : '/about/';
       else report({checks, ...window.diagnostics});
     }
   } catch (error) { report({checks, error: String(error)}); }
@@ -151,11 +192,21 @@ frame.src = '/';
 
 def main():
     root = Path(__file__).resolve().parents[1]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--dist', type=Path, default=root / 'dist')
+    dist = parser.parse_args().dist.resolve()
+    manifest = json.loads((dist / 'release-manifest.json').read_text(encoding='utf-8'))
+    project = json.loads((root / 'release/project.json').read_text(encoding='utf-8'))
+    assert manifest['mode'] in ('preview', 'release'), 'Unexpected build mode'
+    assert manifest['mode'] != 'release' or project['origin'], 'Release needs a configured origin'
+    page = PAGE.replace('__BUCT_EXPECTED__', json.dumps({
+        'mode': manifest['mode'], 'origin': project['origin'], 'cliVersion': project['cliVersion'], 'count': len(manifest['skills']),
+    }).replace('<', '\\u003c'))
     result, done = {}, Event()
 
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *args, **kwargs):
-            super().__init__(*args, directory=root / 'dist', **kwargs)
+            super().__init__(*args, directory=dist, **kwargs)
 
         def do_GET(self):
             if self.path != '/__test':
@@ -163,7 +214,7 @@ def main():
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.end_headers()
-            self.wfile.write(PAGE.encode())
+            self.wfile.write(page.encode())
 
         def do_POST(self):
             if self.path != '/__report' or int(self.headers.get('Content-Length', 0)) > 16384:
@@ -176,9 +227,7 @@ def main():
         def log_message(self, *_):
             pass
 
-    # Snap Firefox isolates /tmp; keep the ephemeral test profile in project tooling.
-    tooling = root / '.tooling'
-    tooling.mkdir(exist_ok=True)
+    # Snap Firefox isolates /tmp and hides dot directories; use an ignored project path.
     with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server, TemporaryDirectory(dir=root, prefix='buct-ui-test-') as profile:
         Thread(target=server.serve_forever, daemon=True).start()
         url = f'http://127.0.0.1:{server.server_port}/__test'

@@ -6,7 +6,7 @@ import { test, type TestContext } from 'node:test';
 import { buildRegistry, readReviews, schema } from '../scripts/build-registry.ts';
 import { renderMarkdown } from '../scripts/markdown.ts';
 import { zip } from '../scripts/zip.ts';
-import { digest, parseSkill } from '../scripts/validate.ts';
+import { digest, parseSkill, readSkills } from '../scripts/validate.ts';
 
 const source = resolve('skills');
 const name = 'find-buct-skill';
@@ -27,8 +27,8 @@ test('preview index and package type use exact digest and deterministic bytes', 
   const second = buildRegistry({ input: source, mode: 'preview' });
   assert.deepEqual(first, second);
   assert.equal(first.index.$schema, schema);
-  assert.equal(first.index.skills.length, 2);
-  assert.ok(first.index.skills.every(({ type }) => type === 'skill-md'));
+  assert.deepEqual(first.index.skills.map(({ name }) => name), readSkills(source).map(({ name }) => name));
+  assert.equal(first.index.skills.find((entry) => entry.name === name)?.type, 'skill-md');
   for (const entry of first.index.skills) {
     const bytes = first.publicFiles.get(entry.url)!;
     assert.equal(digest(bytes), entry.digest);
@@ -67,7 +67,7 @@ test('README is searchable but never part of the install package', () => {
   assert.match(skill.readme?.source ?? '', /第一次接触/u);
   const search = JSON.parse(first.publicFiles.get('/.well-known/agent-skills/search-index.json')!.toString('utf8'));
   assert.equal(search.version, 1);
-  assert.equal(search.skills.length, 2);
+  assert.deepEqual(search.skills.map(({ name }: { name: string }) => name), first.manifest.skills.map(({ name }) => name));
   assert.match(search.skills.find(({ name: skillName }) => skillName === name)!.readme, /第一次接触/u);
   assert.match(search.skills.find(({ name: skillName }) => skillName === 'buct-skill-pr')!.readme, /投稿并分享/u);
   assert.equal(skill.discovery.type, 'skill-md');
@@ -139,15 +139,24 @@ test('Markdown produces readable markup without raw HTML, remote media, or disgu
   assert.doesNotMatch(html, /<img|<span|href="\/arbitrary/u);
 });
 
-test('review records accept either a GitHub PR or an explicit maintainer self-review', (t) => {
+test('review records accept a GitHub PR or only recorded launch self-reviews', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'buct-review-test-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const file = join(directory, 'reviews.json');
   const base = { name, version: '1.0.0', contentDigest: `sha256:${'a'.repeat(64)}`, reviewedAt: '2026-12-20' };
   writeFileSync(file, JSON.stringify([{ ...base, pullRequest: 'https://github.com/example/testing/pull/1' }]));
   assert.equal(readReviews(file).length, 1);
-  writeFileSync(file, JSON.stringify([{ ...base, approval: { kind: 'maintainer-self-review', by: 'maintainer', note: 'owner approved initial launch' } }]));
-  assert.equal(readReviews(file).length, 1);
+  const launch = readReviews('release/reviews.json').find((row) => row.name === name && row.version === '1.2.0')!;
+  assert.equal(launch.approval?.kind, 'maintainer-self-review');
+  for (const changed of [
+    { ...launch, name: 'new-skill' }, { ...launch, version: '1.2.1' },
+    { ...launch, contentDigest: base.contentDigest },
+    { ...launch, approval: { ...launch.approval!, by: 'other-maintainer' } },
+  ]) {
+    writeFileSync(file, JSON.stringify([changed]));
+    assert.throws(() => readReviews(file), /independent PR review is required/u);
+    assert.throws(() => buildRegistry({ input: source, mode: 'release', reviews: [changed] }), /independent PR review is required/u);
+  }
   for (const invalid of [
     base,
     { ...base, approval: { kind: 'maintainer-self-review', by: 'maintainer' } },
