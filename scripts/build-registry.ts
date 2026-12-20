@@ -23,18 +23,22 @@ export function validReviewApproval(value: unknown): value is ReviewApproval {
   const row = value as Record<string, unknown>;
   return row.kind === 'maintainer-self-review' && textValue(row.by, 100) && textValue(row.note, 500) && Object.keys(row).every((field) => ['kind', 'by', 'note'].includes(field));
 }
-// Closed carry-forward list for the launch. New or changed content requires a PR review.
-const launchSelfReviews = new Map([
+// Closed list of exact versions explicitly authorized for maintainer self-review.
+// Other content still requires an independent PR review.
+const allowedSelfReviews = new Map([
   ['find-buct-skill@1.0.0', 'sha256:f14d0b7f0cf3e8d8d81ca2e66ce7c09f38e7c4c7a239fdd43405ec9139ceadbf'],
   ['find-buct-skill@1.1.0', 'sha256:6939fbc2747fcc5603ac91712eb01dde03217e2d7d1265f6b5fac85dc3cfa34f'],
   ['find-buct-skill@1.2.0', 'sha256:63422b66c76adcbf7a397c918b6f2dcfef496cea2b41c92dc1e8468e3d8f541d'],
   ['buct-skill-pr@1.0.0', 'sha256:d7578e02f4c4c9de32edcac25acbc062da754ec0161b95b05e57fdcf8563919d'],
+  // Owner-authorized scripts rollout, 2026-12-20, content PRs #3 and #4.
+  ['buct-skill-pr@1.1.0', 'sha256:389d55fa7610cf37970157c40365e33fb1a8d04bf97414c818b57f07ab6e448e'],
+  ['find-buct-skill@1.3.0', 'sha256:aa05242f14a900dc34da613549736bda3280b1dd1a9c79d16b450f2544311ab9'],
 ]);
 
 export function checkReviewPolicy(review: Review) {
   if (!review.approval) return;
-  check(review.approval.by === 'markyangkp' && launchSelfReviews.get(key(review)) === review.contentDigest,
-    `${key(review)}: self-review is only allowed for recorded launch content; an independent PR review is required`);
+  check(review.approval.by === 'markyangkp' && allowedSelfReviews.get(key(review)) === review.contentDigest,
+    `${key(review)}: self-review is only allowed for explicitly recorded versions; an independent PR review is required`);
 }
 
 export const validReview = (row: Review) => {
